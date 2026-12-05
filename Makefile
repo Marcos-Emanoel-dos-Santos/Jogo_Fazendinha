@@ -1,26 +1,39 @@
 # ==========================================
-# 1. Arquivos e Flags Comuns
+# 1. Diretórios e Flags Comuns
 # ==========================================
-SRC_DIR  := src
-OUT_DIR  := game
+SRC_DIR   := src
+BUILD_DIR := build
+OUT_DIR   := game
 
-SRCS     := $(wildcard $(SRC_DIR)/*.cpp)
-HDRS     := $(wildcard $(SRC_DIR)/*.hpp)
-CXXFLAGS := -Wall -Wextra -std=c++17 -Ilibs/raylib/include
-
-# ==========================================
-# 2. Configuração das Plataformas
-# ==========================================
-TARGET_LINUX := $(OUT_DIR)/jogo
-CXX_LINUX    := g++
-LIBS_LINUX   := libs/raylib/lib/libraylib.a -lGL -lm -lpthread -ldl -lrt -lX11
-
-TARGET_WIN   := $(OUT_DIR)/jogo.exe
-CXX_WIN      := x86_64-w64-mingw32-g++
-LIBS_WIN     := -static libs/raylib/lib-win/libraylib.a -lopengl32 -lgdi32 -lwinmm
+SRCS      := $(wildcard $(SRC_DIR)/*.cpp)
+CXXFLAGS  := -Wall -Wextra -std=c++17 -Ilibs/raylib/include
+DEPFLAGS  := -MMD -MP
 
 # ==========================================
-# 3. Comandos do Terminal
+# 2. Configuração Linux
+# ==========================================
+TARGET_LINUX  := $(OUT_DIR)/jogo
+OBJ_DIR_LINUX := $(BUILD_DIR)/linux
+OBJS_LINUX    := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR_LINUX)/%.o,$(SRCS))
+DEPS_LINUX    := $(OBJS_LINUX:.o=.d)
+
+CXX_LINUX     := g++
+LIBS_LINUX    := libs/raylib/lib/libraylib.a -lGL -lm -lpthread -ldl -lrt -lX11
+
+# ==========================================
+# 3. Configuração Windows (Cross-compile)
+# ==========================================
+TARGET_WIN    := $(OUT_DIR)/jogo.exe
+OBJ_DIR_WIN   := $(BUILD_DIR)/win
+OBJS_WIN      := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR_WIN)/%.o,$(SRCS))
+DEPS_WIN      := $(OBJS_WIN:.o=.d)
+
+CXX_WIN       := x86_64-w64-mingw32-g++
+LDFLAGS_WIN   := -static
+LIBS_WIN      := libs/raylib/lib-win/libraylib.a -lopengl32 -lgdi32 -lwinmm
+
+# ==========================================
+# 4. Comandos do Terminal
 # ==========================================
 .PHONY: all linux win run clean
 
@@ -33,16 +46,30 @@ run: $(TARGET_LINUX)
 	./$(TARGET_LINUX)
 
 clean:
-	rm -rf $(OUT_DIR)
+	rm -rf $(BUILD_DIR) $(OUT_DIR)
 
 # ==========================================
-# 4. Regras de Compilação
+# 5. Linkagem (.o -> Executável)
 # ==========================================
-$(TARGET_LINUX): $(SRCS) $(HDRS) | $(OUT_DIR)
-	$(CXX_LINUX) $(CXXFLAGS) $(SRCS) -o $@ $(LIBS_LINUX)
+$(TARGET_LINUX): $(OBJS_LINUX) | $(OUT_DIR)
+	$(CXX_LINUX) $(OBJS_LINUX) -o $@ $(LIBS_LINUX)
 
-$(TARGET_WIN): $(SRCS) $(HDRS) | $(OUT_DIR)
-	$(CXX_WIN) $(CXXFLAGS) $(SRCS) -o $@ $(LIBS_WIN)
+$(TARGET_WIN): $(OBJS_WIN) | $(OUT_DIR)
+	$(CXX_WIN) $(LDFLAGS_WIN) $(OBJS_WIN) -o $@ $(LIBS_WIN)
 
-$(OUT_DIR):
+# ==========================================
+# 6. Compilação Incremental (.cpp -> .o + .d)
+# ==========================================
+$(OBJ_DIR_LINUX)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR_LINUX)
+	$(CXX_LINUX) $(CXXFLAGS) $(DEPFLAGS) -c $< -o $@
+
+$(OBJ_DIR_WIN)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR_WIN)
+	$(CXX_WIN) $(CXXFLAGS) $(DEPFLAGS) -c $< -o $@
+
+# ==========================================
+# 7. Pastas e Inclusão dos .d
+# ==========================================
+$(OUT_DIR) $(OBJ_DIR_LINUX) $(OBJ_DIR_WIN):
 	mkdir -p $@
+
+-include $(DEPS_LINUX) $(DEPS_WIN)
