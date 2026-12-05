@@ -14,7 +14,7 @@ private:
     int gap;
 
     Rectangle getPlotRect(int idx, const Farm& farm) const;
-    Rectangle getHotbarSlotRect(int idx) const;
+    Rectangle getHotbarSlotRect(int idx, const Player& player) const;
 
 public:
     GameRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 8);

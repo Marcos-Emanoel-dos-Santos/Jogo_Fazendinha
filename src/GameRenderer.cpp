@@ -23,8 +23,10 @@ Rectangle GameRenderer::getPlotRect(int idx, const Farm& farm) const {
 }
 
 
-Rectangle GameRenderer::getHotbarSlotRect(int idx) const {
-    int cols = 5; int slotSize = 44;
+Rectangle GameRenderer::getHotbarSlotRect(int idx, const Player& player) const {
+    int cols = player.getInventory().getHotbarSize();
+
+    int slotSize = 44;
     int startX = 8; int startY = 8;
 
     int col = idx % cols;
@@ -58,7 +60,6 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
 
     // DRAWS THE HOTBAR
-
     const auto& inventory      = player.getInventory();
     const auto& inventorySlots = inventory.getSlots();
     const auto& selectedSlot   = inventory.getSelectedIdx();
@@ -83,8 +84,8 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
             }
         }
 
-        DrawRectangleRec(getHotbarSlotRect(i), slotColor);
-        DrawRectangleLinesEx(getHotbarSlotRect(i), 3, slotLine);
+        DrawRectangleRec(getHotbarSlotRect(i, player), slotColor);
+        DrawRectangleLinesEx(getHotbarSlotRect(i, player), 3, slotLine);
     }
 
 

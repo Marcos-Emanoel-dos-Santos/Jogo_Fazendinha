@@ -12,6 +12,10 @@ int Inventory::getSelectedIdx() const {
     return selectedIdx;
 }
 
+int Inventory::getHotbarSize() const { 
+    return hotbarSize;
+}
+
 const std::optional<ItemStack>& Inventory::getSelectedItem() const {
     return slots[selectedIdx];
 }
