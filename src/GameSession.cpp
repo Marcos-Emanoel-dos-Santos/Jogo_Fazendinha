@@ -43,6 +43,7 @@ SaveData GameSession::createSaveData() const {
 
 void GameSession::loadSaveData(const SaveData& data){
     player.setCoins(data.coins);
+    player.resetInventory(data.inventorySize);
 
     for(const auto& slot : data.slots){
         player.setInventorySlot(slot.idx, slot.type, slot.quantity);

@@ -21,6 +21,7 @@ struct SavedPlot {
 
 struct SaveData {
     int coins;
+    int inventorySize = 10;
     std::vector<SavedSlot> slots;
 
     int rows = 4; int cols = 4;

@@ -29,7 +29,8 @@ OBJS_WIN      := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR_WIN)/%.o,$(SRCS))
 DEPS_WIN      := $(OBJS_WIN:.o=.d)
 
 CXX_WIN       := x86_64-w64-mingw32-g++
-LDFLAGS_WIN   := -static
+CXXFLAGS_WIN := $(CXXFLAGS) -O2 -ffunction-sections -fdata-sections
+LDFLAGS_WIN  := -static -s -Wl,--gc-sections
 LIBS_WIN      := libs/raylib/lib-win/libraylib.a -lopengl32 -lgdi32 -lwinmm
 
 # ==========================================

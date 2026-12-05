@@ -9,7 +9,7 @@
 int main() {
     const int screenWidth = 800;
     const int screenHeight = 450;
-    constexpr const char* savePath = "game/save.sav";
+    constexpr const char* savePath = "save.sav";
 
     GameSession session(4, 4, 0);
     if(auto saved = SaveManager::load(savePath)){

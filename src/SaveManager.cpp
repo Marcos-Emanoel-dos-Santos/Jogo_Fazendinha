@@ -11,6 +11,7 @@ namespace SaveManager {
 
             file << "VERSION 1" << "\n";
             file << "COINS " << data.coins << "\n";
+            file << "INVENTORY_SIZE " << data.inventorySize << "\n";
 
             for(const auto& slot : data.slots){
                 file << "SLOT " << slot.idx << " "
@@ -51,7 +52,9 @@ namespace SaveManager {
                 else if(tag == "COINS"){
                     file >> data.coins;
                 }
-                else if(tag == "SLOT"){
+                else if (tag == "INVENTORY_SIZE") {
+                    file >> data.inventorySize;
+                } else if(tag == "SLOT"){
                     int idx, typeInt, qty;
                     if(file >> idx >> typeInt >> qty){
                         data.slots.push_back({idx, static_cast<ItemType>(typeInt), qty});
