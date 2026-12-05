@@ -13,7 +13,7 @@ int main() {
     GameRenderer renderer(screenWidth, screenHeight);
 
 
-    SetConfigFlags(FLAG_FULLSCREEN_MODE);
+    //SetConfigFlags(FLAG_FULLSCREEN_MODE);
     InitWindow(screenWidth, screenHeight, "Fazendinha");
     SetTargetFPS(60);
 
