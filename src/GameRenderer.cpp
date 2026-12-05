@@ -58,9 +58,16 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
 
     // DRAWS THE HOTBAR
-    const auto& inventorySlots = player.getInventory().getSlots();
+
+    const auto& inventory      = player.getInventory();
+    const auto& inventorySlots = inventory.getSlots();
+    const auto& selectedSlot   = inventory.getSelectedIdx();
     for(int i = 0; i < static_cast<int>(inventorySlots.size()); i++){
         Color slotColor = Palette::LightStale;
+
+        Color slotLine  = Palette::OffWhite;
+        if(selectedSlot == i) slotLine = Palette::MidnightBlack;
+
 
         if(inventorySlots[i].has_value()){
             switch(inventorySlots[i]->type){
@@ -77,6 +84,7 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
         }
 
         DrawRectangleRec(getHotbarSlotRect(i), slotColor);
+        DrawRectangleLinesEx(getHotbarSlotRect(i), 3, slotLine);
     }
 
 
