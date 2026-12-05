@@ -60,3 +60,17 @@ bool Inventory::consumeSelected(int amount){
 
     return true;
 }
+
+
+void Inventory::reset(int newSize){
+    slots.assign(newSize > 0 ? newSize : 1, std::nullopt);
+    selectedIdx = 0;
+}
+
+
+bool Inventory::setSlot(int idx, ItemType type, int qty){
+    if(idx < 0 || idx >= static_cast<int>(slots.size()) || qty <= 0) return false;
+
+    slots[idx] = ItemStack{type, qty};
+    return true;
+}

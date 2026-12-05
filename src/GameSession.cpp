@@ -8,6 +8,54 @@ GameSession::GameSession(int rows, int cols, int initialCoins)
 }
 
 
+SaveData GameSession::createSaveData() const {
+    SaveData data;
+    data.coins = player.getCoins();
+
+    const auto& inventory = player.getInventory();
+    const auto& slots = inventory.getSlots();
+
+    for(int i = 0; i < static_cast<int>(slots.size()); i++){
+        if(slots[i].has_value()){
+            data.slots.push_back({i, slots[i]->type, slots[i]->quantity});
+        }
+    }
+
+    data.rows = farm.getRows();
+    data.cols = farm.getCols();
+
+    const auto& plots = farm.getPlots();
+    for(int i = 0; i < static_cast<int>(plots.size()); i++){
+        const auto& crop = plots[i].getCrop();
+        if(crop.has_value()){
+            data.plots.push_back({
+                i,
+                crop->getType(),
+                crop->getStage(),
+                crop->getElapsedTime()
+            });
+        }
+    }
+
+    return data;
+}
+
+
+void GameSession::loadSaveData(const SaveData& data){
+    player.setCoins(data.coins);
+
+    for(const auto& slot : data.slots){
+        player.setInventorySlot(slot.idx, slot.type, slot.quantity);
+    }
+
+    farm.reset(data.rows, data.cols);
+    for(const auto& plot : data.plots){
+        farm.restorePlot(plot.idx, plot.type, plot.stage, plot.elapsedTime);
+    }
+
+}
+
+
 void GameSession::update(float dt){
     farm.update(dt);
 }

@@ -16,12 +16,15 @@ public:
 
     bool plant(int idx, PlantType type);
     std::optional<HarvestResult> harvest(int idx);
-    void update(float dt);
 
     int getRows() const;
     int getCols() const;
     int getTotalPlots() const;
     const std::vector<PlantingPlot>& getPlots() const;
+    void restorePlot(int idx, PlantType type, GrowthStage stage, float elapsedTime);
     const PlantingPlot& getPlot(int idx) const;
+
+    void reset(int rows, int cols);
+    void update(float dt);
 };
 

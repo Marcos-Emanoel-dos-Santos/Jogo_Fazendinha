@@ -2,6 +2,9 @@
 
 
 Plant::Plant(PlantType type) : type(type) {}
+Plant::Plant(PlantType type, GrowthStage stage, float elapsedTime)
+: type(type), stage(stage), elapsedTime(elapsedTime) {}
+
 
 void Plant::update(float dt){
     if(isRipe()) return;
@@ -41,4 +44,5 @@ HarvestResult Plant::calculateHarvest() const{
 
 PlantType   Plant::getType() const {  return type;  }
 GrowthStage Plant::getStage()  const {  return stage;  }
+float       Plant::getElapsedTime() const {  return elapsedTime;  }
 bool        Plant::isRipe()  const {  return stage == GrowthStage::RIPE;  }

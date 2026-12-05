@@ -2,6 +2,7 @@
 
 #include "Player.hpp"
 #include "Farm.hpp"
+#include "SaveManager.hpp"
 
 
 class GameSession {
@@ -11,6 +12,8 @@ private:
 
 public:
     GameSession(int rows, int cols, int initialCoins);
+    SaveData createSaveData() const;
+    void loadSaveData(const SaveData& data);
 
     void update(float dt);
 

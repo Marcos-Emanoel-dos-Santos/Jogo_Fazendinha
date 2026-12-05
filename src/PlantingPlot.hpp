@@ -19,5 +19,7 @@ public:
 
     bool plant(PlantType type);
     std::optional<HarvestResult> harvest();
+    void restoreCrop(PlantType type, GrowthStage stage, float elapsedTime);
+
     void update(float dt);
 };

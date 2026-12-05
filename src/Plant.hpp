@@ -1,13 +1,13 @@
 #pragma once
 
 enum class PlantType {
-    POTATO
+    POTATO = 0
 };
 
 enum class GrowthStage {
-    SEED,
-    SPROUT,
-    RIPE
+    SEED = 0,
+    SPROUT = 1,
+    RIPE = 2
 };
 
 struct HarvestResult {
@@ -25,11 +25,13 @@ private:
 
 public:
     explicit Plant(PlantType type);
+    explicit Plant(PlantType, GrowthStage stage, float elapsedTime);
 
     void update(float dt);
     HarvestResult calculateHarvest() const;
 
     PlantType getType() const;
     GrowthStage getStage() const;
+    float getElapsedTime() const;
     bool isRipe() const;
 };

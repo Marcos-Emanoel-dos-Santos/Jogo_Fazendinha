@@ -32,6 +32,10 @@ std::optional<HarvestResult> PlantingPlot::harvest(){
     return result;
 }
 
+void PlantingPlot::restoreCrop(PlantType type, GrowthStage stage, float elapsedTime){
+    crop.emplace(type, stage, elapsedTime);
+}
+
 void PlantingPlot::update(float dt){
     if(crop.has_value()) crop->update(dt);
 }

@@ -1,8 +1,8 @@
 #pragma once
 
 enum class ItemType {
-    POTATO_SEED,
-    POTATO
+    POTATO = 0,
+    POTATO_SEED = 1
 };
 
 

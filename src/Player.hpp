@@ -12,6 +12,7 @@ public:
 
     // Economia
     int  getCoins() const;
+    void setCoins(int quantity);
     bool canAfford(int quantity) const;
     void earnCoins(int quantity);
     bool spendCoins(int quantity);
@@ -22,6 +23,8 @@ public:
     bool consumeSelected(int amount = 1);
     void selectSlot(int idx);
     const std::optional<ItemStack>& getSelectedItem() const; // Está repetido aqui porque GameSession sempre o acessa 
+    void resetInventory(int size);
+    bool setInventorySlot(int idx, ItemType type, int quantity);
 
     const Inventory& getInventory() const;
 };

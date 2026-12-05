@@ -3,13 +3,18 @@
 #include "Player.hpp"
 #include "GameRenderer.hpp"
 #include "GameSession.hpp"
+#include "SaveManager.hpp"
 
 
 int main() {
     const int screenWidth = 800;
     const int screenHeight = 450;
+    constexpr const char* savePath = "game/save.sav";
 
     GameSession session(4, 4, 0);
+    if(auto saved = SaveManager::load(savePath)){
+        session.loadSaveData(*saved);
+    }
     GameRenderer renderer(screenWidth, screenHeight);
 
 
@@ -24,11 +29,17 @@ int main() {
         float dt = GetFrameTime();
 
 
-        for(int i = 0; i < 5; i++){
+        // ALTERAR CONFORME O NÚMERO DE SLOTS DA HOTBAR
+        for(int i = 0; i < 9; i++){
             if(IsKeyPressed(KEY_ONE + i)){
                 session.selectSlot(i);
             }
         }
+        // SÓ EXISTE SE HOTBAR TIVER 10 SLOTS
+        if(IsKeyPressed(KEY_ZERO)){
+            session.selectSlot(9);
+        }
+
 
         if(IsKeyPressed(KEY_E)){
             session.trySellSelected(1);
@@ -36,6 +47,10 @@ int main() {
 
         if(IsKeyPressed(KEY_Q)){
             session.tryBuyItem(ItemType::POTATO_SEED, 1);
+        }
+
+        if(IsKeyPressed(KEY_S)){
+            SaveManager::save(session.createSaveData(), savePath);
         }
 
 

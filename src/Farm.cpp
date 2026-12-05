@@ -21,13 +21,6 @@ std::optional<HarvestResult> Farm::harvest(int idx){
 }
 
 
-void Farm::update(float dt){
-    for(PlantingPlot& plot : plots){
-        plot.update(dt);
-    }
-}
-
-
 int Farm::getRows()       const {  return rows;  }
 int Farm::getCols()       const {  return cols;  }
 int Farm::getTotalPlots() const {  return static_cast<int>(plots.size());  }
@@ -41,3 +34,25 @@ const std::vector<PlantingPlot>& Farm::getPlots() const {
 const PlantingPlot& Farm::getPlot(int idx) const {
     return plots[idx];
 }
+
+
+void Farm::restorePlot(int idx, PlantType type, GrowthStage stage, float elapsedTime){
+    if(!isValidIndex(idx)) return;
+    plots[idx].restoreCrop(type, stage, elapsedTime);
+}
+
+
+void Farm::reset(int newRows, int newCols){
+    if(newRows <= 0 || newCols <= 0) return;
+
+    rows = newRows; cols = newCols;
+    plots.assign(rows * cols, PlantingPlot{});
+}
+
+
+void Farm::update(float dt){
+    for(PlantingPlot& plot : plots){
+        plot.update(dt);
+    }
+}
+
