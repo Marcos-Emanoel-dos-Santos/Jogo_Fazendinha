@@ -21,3 +21,23 @@ bool Player::spendCoins(int quantity) {
     coins -= quantity;
     return true;
 }
+
+bool Player::addToInventory(ItemType type, int amount){
+    return inventory.addItem(type, amount);
+}
+
+bool Player::consumeSelected(int amount){
+    return inventory.consumeSelected(amount);
+}
+
+void Player::selectSlot(int idx){
+    inventory.selectSlot(idx);
+}
+
+const std::optional<ItemStack>& Player::getSelectedItem() const {
+    return inventory.getSelectedItem();
+}
+
+const Inventory& Player::getInventory() const {
+    return inventory;
+}

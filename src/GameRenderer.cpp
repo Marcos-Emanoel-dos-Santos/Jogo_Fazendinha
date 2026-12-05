@@ -43,6 +43,7 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
     DrawText(TextFormat("Moedas: %d", player.getCoins()), 0, 0, 20, Palette::White);
 
+
     const auto& plots = farm.getPlots();
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
         Color plotColor = Palette::CaramelBrown;

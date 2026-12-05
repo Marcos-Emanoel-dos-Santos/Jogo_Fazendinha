@@ -22,7 +22,7 @@ HarvestResult Plant::calculateHarvest() const{
     
     switch(stage){
         case GrowthStage::SEED:
-            result = {type, 0, 0};
+            result = {type, 0, 1};
             return result;
 
         case GrowthStage::SPROUT:
@@ -30,7 +30,7 @@ HarvestResult Plant::calculateHarvest() const{
             return result;
 
         case GrowthStage::RIPE:
-            result = {type, 5, 2};
+            result = {type, 5, 0};
             return result;
     }
 
