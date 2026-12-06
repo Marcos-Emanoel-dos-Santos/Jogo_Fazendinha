@@ -94,7 +94,15 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
     ClearBackground(Palette::SkyBlue);
 
     // DRAWS THE COINS
-    DrawText(TextFormat("Moedas: %d", player.getCoins()), screenWidth - 135, 5, 20, Palette::OffWhite);
+    const char* qtyCoinsText = TextFormat("Coins: %d", player.getCoins());
+    int fontSize = 20;
+    int coinTextWidth = MeasureText(qtyCoinsText, fontSize);
+
+    int coinTextX = screenWidth - coinTextWidth - 5;
+    int coinTextY = 5;
+
+    DrawText(qtyCoinsText, coinTextX, coinTextY, fontSize, Palette::OffWhite);
+
 
 
     // DRAWS THE HOTBAR
@@ -119,18 +127,28 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
             switch(inventorySlots[i]->type){
                 case ItemType::CARROT_SEED:
-
                     drawTextureInRect(texCarrotSeed, iconRect);
                     break;
                 case ItemType::CARROT:
                     drawTextureInRect(texCarrotRipe, iconRect);
                     break;
             }
+
+            const char* qtyItemText = TextFormat("x%d", inventorySlots[i]->quantity);
+            int fontSize = 10;
+            int itemTextWidth = MeasureText(qtyItemText, fontSize);
+
+            int itemTextX = static_cast<int>(slotRect.x + slotRect.width) - itemTextWidth - 5;
+            int itemTextY = static_cast<int>(slotRect.y + slotRect.height) - fontSize - 4;
+
+            DrawText(qtyItemText, itemTextX + 1, itemTextY + 1, fontSize, Palette::MidnightBlack);
+            DrawText(qtyItemText, itemTextX, itemTextY, fontSize, Palette::OffWhite);
         }
 
         Color slotLine = (selectedSlot == i) ? Palette::MidnightBlack : Palette::OffWhite;
         DrawRectangleLinesEx(getHotbarSlotRect(i, player), 3, slotLine);
     }
+
 
 
     // DRAWS THE FARM

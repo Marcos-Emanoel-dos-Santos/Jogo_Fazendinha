@@ -19,7 +19,8 @@ void Plant::update(float dt){
     }
 }
 
-HarvestResult Plant::calculateHarvest() const{
+
+HarvestResult Plant::calculateHarvest() const {
 
     HarvestResult result{type, 0, 0};
     
@@ -29,11 +30,11 @@ HarvestResult Plant::calculateHarvest() const{
             return result;
 
         case GrowthStage::SPROUT:
-            result = {type, 1, 0};
+            result = {type, 0, 1};
             return result;
 
         case GrowthStage::RIPE:
-            result = {type, 5, 0};
+            result = {type, 2, 0};
             return result;
     }
 

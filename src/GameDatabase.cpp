@@ -37,7 +37,7 @@ int getBuyPrice(ItemType item){
 
 int getSellPrice(ItemType item){
     switch(item){
-        case ItemType::CARROT:      return 5;
+        case ItemType::CARROT:      return 4;
         case ItemType::CARROT_SEED: return 2;
         default:                    return 0;
     }
