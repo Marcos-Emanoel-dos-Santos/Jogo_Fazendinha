@@ -1,7 +1,7 @@
 #pragma once
 
 enum class PlantType {
-    POTATO = 0
+    CARROT = 0
 };
 
 enum class GrowthStage {

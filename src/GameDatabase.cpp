@@ -4,7 +4,7 @@
 namespace GameDatabase {
 std::optional<PlantType> getPlantForSeed(ItemType item){
     switch(item){
-        case ItemType::POTATO_SEED: return PlantType::POTATO;
+        case ItemType::CARROT_SEED: return PlantType::CARROT;
         default:               return std::nullopt;
     }
 }
@@ -12,24 +12,24 @@ std::optional<PlantType> getPlantForSeed(ItemType item){
 
 ItemType getCropItem(PlantType type){
     switch(type){
-        case PlantType::POTATO: return ItemType::POTATO;
+        case PlantType::CARROT: return ItemType::CARROT;
     }
 
-    return ItemType::POTATO;
+    return ItemType::CARROT;
 }
 
 ItemType getSeedItem(PlantType type){
     switch(type){
-        case PlantType::POTATO: return ItemType::POTATO_SEED;
+        case PlantType::CARROT: return ItemType::CARROT_SEED;
     }
 
-    return ItemType::POTATO_SEED;
+    return ItemType::CARROT_SEED;
 }
 
 
 int getBuyPrice(ItemType item){
     switch(item){
-        case ItemType::POTATO_SEED: return 2;
+        case ItemType::CARROT_SEED: return 2;
         default:                    return 0;
     }
 }
@@ -37,8 +37,8 @@ int getBuyPrice(ItemType item){
 
 int getSellPrice(ItemType item){
     switch(item){
-        case ItemType::POTATO:      return 5;
-        case ItemType::POTATO_SEED: return 2;
+        case ItemType::CARROT:      return 5;
+        case ItemType::CARROT_SEED: return 2;
         default:                    return 0;
     }
 }

@@ -38,6 +38,44 @@ Rectangle GameRenderer::getHotbarSlotRect(int idx, const Player& player) const {
 }
 
 
+
+void GameRenderer::loadAssets(){
+    texEmptyPlot    = LoadTexture("assets/EmptyPlot.png");
+    texPlantedPlot  = LoadTexture("assets/plantedPlantingPlot.png");
+    texCarrotSprout = LoadTexture("assets/carrot_0001.png");
+    texCarrotRipe   = LoadTexture("assets/carrot_0002.png");
+    texCarrotSeed   = LoadTexture("assets/carrot_0003.png");
+
+    SetTextureFilter(texEmptyPlot,    TEXTURE_FILTER_POINT);
+    SetTextureFilter(texPlantedPlot,  TEXTURE_FILTER_POINT);
+    SetTextureFilter(texCarrotSprout, TEXTURE_FILTER_POINT);
+    SetTextureFilter(texCarrotRipe,   TEXTURE_FILTER_POINT);
+    SetTextureFilter(texCarrotSeed,   TEXTURE_FILTER_POINT);
+}
+
+
+void GameRenderer::unloadAssets(){
+    UnloadTexture(texEmptyPlot);
+    UnloadTexture(texPlantedPlot);
+    UnloadTexture(texCarrotSprout);
+    UnloadTexture(texCarrotRipe);
+    UnloadTexture(texCarrotSeed);
+}
+
+
+void GameRenderer::drawTextureInRect(Texture2D texture, Rectangle dest) const {
+    Rectangle src{
+        0.0f,
+        0.0f,
+        static_cast<float>(texture.width),
+        static_cast<float>(texture.height)
+    };
+
+    DrawTexturePro(texture, src, dest, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+}
+
+
+
 std::optional<int> GameRenderer::getPlotIndexAt(Vector2 mousePos, const Farm& farm) const {
     int totalPlots = farm.getTotalPlots();
 
@@ -62,29 +100,35 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
     // DRAWS THE HOTBAR
     const auto& inventory      = player.getInventory();
     const auto& inventorySlots = inventory.getSlots();
-    const auto& selectedSlot   = inventory.getSelectedIdx();
+    int selectedSlot           = inventory.getSelectedIdx();
+
     for(int i = 0; i < static_cast<int>(inventorySlots.size()); i++){
-        Color slotColor = Palette::LightStale;
+        Rectangle slotRect = getHotbarSlotRect(i, player);
+        bool has_item      = inventorySlots[i].has_value();
+        
+        Color bgColor = has_item ? Palette::StaleGray : Palette::LightStale;
+        DrawRectangleRec(slotRect, bgColor);
 
-        Color slotLine  = Palette::OffWhite;
-        if(selectedSlot == i) slotLine = Palette::MidnightBlack;
+        if(has_item){
+            Rectangle iconRect{
+                slotRect.x + 4,
+                slotRect.y + 4,
+                slotRect.width - 8,
+                slotRect.height - 8
+            };
 
-
-        if(inventorySlots[i].has_value()){
             switch(inventorySlots[i]->type){
-                case ItemType::POTATO_SEED:
-                    slotColor = Palette::DarkStale;
+                case ItemType::CARROT_SEED:
+
+                    drawTextureInRect(texCarrotSeed, iconRect);
                     break;
-                case ItemType::POTATO:
-                    slotColor = Palette::StaleGray;
-                    break;
-                default:
-                    slotColor = Palette::LightStale;
+                case ItemType::CARROT:
+                    drawTextureInRect(texCarrotRipe, iconRect);
                     break;
             }
         }
 
-        DrawRectangleRec(getHotbarSlotRect(i, player), slotColor);
+        Color slotLine = (selectedSlot == i) ? Palette::MidnightBlack : Palette::OffWhite;
         DrawRectangleLinesEx(getHotbarSlotRect(i, player), 3, slotLine);
     }
 
@@ -92,24 +136,29 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
     // DRAWS THE FARM
     const auto& plots = farm.getPlots();
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
-        Color plotColor = Palette::LimeGreen;
+        Rectangle rect = getPlotRect(i, farm);
 
         const auto& crop = plots[i].getCrop();
-        if(crop.has_value()){
-            switch(crop->getStage()){
-            case GrowthStage::SEED:
-                plotColor = Palette::EmeraldGreen;
-                break;
-            case GrowthStage::SPROUT:
-                plotColor = Palette::CoralOrange;
-                break;
-            case GrowthStage::RIPE:
-                plotColor = Palette::WarmYellow;
-                break;
-            }
+        if(!crop.has_value()){
+            drawTextureInRect(texEmptyPlot, rect);
+            continue;
         }
 
-        DrawRectangleRec(getPlotRect(i, farm), plotColor);
+        drawTextureInRect(texPlantedPlot, rect);
+
+        switch(crop->getStage()){
+        case GrowthStage::SEED:
+
+            break;
+        case GrowthStage::SPROUT:
+            drawTextureInRect(texCarrotSprout, rect);
+            break;
+        case GrowthStage::RIPE:
+            drawTextureInRect(texCarrotRipe, rect);
+            break;
+        }
+
+        //DrawRectangleRec(getPlotRect(i, farm), plotColor);
     }
 
 

@@ -22,6 +22,8 @@ int main() {
     InitWindow(screenWidth, screenHeight, "Fazendinha");
     SetTargetFPS(60);
 
+    renderer.loadAssets();
+
     Vector2 mousePos;
 
     while (!WindowShouldClose()) {
@@ -46,7 +48,7 @@ int main() {
         }
 
         if(IsKeyPressed(KEY_Q)){
-            session.tryBuyItem(ItemType::POTATO_SEED, 1);
+            session.tryBuyItem(ItemType::CARROT_SEED, 1);
         }
 
         if(IsKeyPressed(KEY_S)){
@@ -70,6 +72,7 @@ int main() {
         renderer.draw(session.getFarm(), session.getPlayer());
     }
 
+    renderer.unloadAssets();
     CloseWindow();
     return 0;
 }
