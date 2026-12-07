@@ -29,6 +29,7 @@ private:
     Rectangle getPlotRect(int idx, const Farm& farm) const;
     Rectangle getHotbarSlotRect(int idx, const Player& player) const;
     void drawTextureInRect(Texture2D texture, Rectangle dest) const;
+    void drawSpriteOnPlot(Texture2D texture, Rectangle dest) const;
 
 public:
     GameRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 0);

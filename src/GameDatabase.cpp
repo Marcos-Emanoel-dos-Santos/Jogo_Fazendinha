@@ -6,6 +6,7 @@ namespace GameDatabase {
 std::optional<PlantType> getPlantForSeed(ItemType item){
     switch(item){
         case ItemType::CARROT_SEED: return PlantType::CARROT;
+        case ItemType::WHEAT_SEED:  return PlantType::WHEAT;
         default:               return std::nullopt;
     }
 }

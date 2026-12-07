@@ -55,10 +55,10 @@ void GameRenderer::loadAssets(){
         loadPixelTexture("assets/carrot_sprout.png"),
         loadPixelTexture("assets/carrot_ripe.png")
     };
-    // plantTextures[PlantType::WHEAT] = {
-        // loadPixelTexture("assets/wheat_sprout.png"),
-        // loadPixelTexture("assets/wheat_ripe.png")
-    // };
+    plantTextures[PlantType::WHEAT] = {
+        loadPixelTexture("assets/wheat_sprout.png"),
+        loadPixelTexture("assets/wheat_ripe.png")
+    };
 
     itemTextures[ItemType::CARROT_SEED] = loadPixelTexture("assets/carrot_seed.png");
     itemTextures[ItemType::CARROT] = loadPixelTexture("assets/carrot_item.png");
@@ -96,6 +96,23 @@ void GameRenderer::drawTextureInRect(Texture2D texture, Rectangle dest) const {
     DrawTexturePro(texture, src, dest, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
 }
 
+
+void GameRenderer::drawSpriteOnPlot(Texture2D texture, Rectangle plotRect) const {
+    if(texEmptyPlot.width <= 0) return;
+
+    float pixelScale = static_cast<float>(tileSize) / static_cast<float>(texEmptyPlot.width);
+    float destWidth = static_cast<float>(texture.width) * pixelScale;
+    float destHeight = static_cast<float>(texture.height) * pixelScale;
+
+    Rectangle dest{
+        plotRect.x + (plotRect.width - destWidth) * 0.5f,
+        plotRect.y + plotRect.height - destHeight,
+        destWidth,
+        destHeight
+    };
+
+    drawTextureInRect(texture, dest);
+}
 
 
 std::optional<int> GameRenderer::getPlotIndexAt(Vector2 mousePos, const Farm& farm) const {
@@ -172,32 +189,39 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
     // DRAWS THE FARM
     const auto& plots = farm.getPlots();
+
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
         Rectangle rect = getPlotRect(i, farm);
-
         const auto& crop = plots[i].getCrop();
+
+
         if(!crop.has_value()){
             drawTextureInRect(texEmptyPlot, rect);
-            continue;
         }
+        else {
+            drawTextureInRect(texPlantedPlot, rect);
+        }
+    }
 
-        drawTextureInRect(texPlantedPlot, rect);
+    for(int i = 0; i < static_cast<int>(plots.size()); i++){
+        Rectangle rect = getPlotRect(i, farm);
+        const auto& crop = plots[i].getCrop();
+
+        if(!crop.has_value()) continue;
 
         auto it = plantTextures.find(crop->getType());
-        if (it != plantTextures.end()) {
-            switch (crop->getStage()) {
-                case GrowthStage::SEED:
-                    break;
-                case GrowthStage::SPROUT:
-                    drawTextureInRect(it->second.sprout, rect);
-                    break;
-                case GrowthStage::RIPE:
-                    drawTextureInRect(it->second.ripe, rect);
-                    break;
-            }
-        }
+        if(it == plantTextures.end()) continue;
 
-        //DrawRectangleRec(getPlotRect(i, farm), plotColor);
+        switch (crop->getStage()) {
+            case GrowthStage::SEED:
+                break;
+            case GrowthStage::SPROUT:
+                drawSpriteOnPlot(it->second.sprout, rect);
+                break;
+            case GrowthStage::RIPE:
+                drawSpriteOnPlot(it->second.ripe, rect);
+                break;
+        }
     }
 
 

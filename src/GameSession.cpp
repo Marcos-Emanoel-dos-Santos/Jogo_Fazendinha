@@ -3,8 +3,9 @@
 
 
 GameSession::GameSession(int rows, int cols, int initialCoins)
-    : farm(rows, cols), player(initialCoins) {
+: farm(rows, cols), player(initialCoins) {
     player.addToInventory(ItemType::CARROT_SEED, 2);
+    player.addToInventory(ItemType::WHEAT_SEED, 1);
 }
 
 
