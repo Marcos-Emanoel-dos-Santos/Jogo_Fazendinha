@@ -18,6 +18,7 @@ private:
     Texture2D texCarrotSprout{};
     Texture2D texCarrotRipe{};
     Texture2D texCarrotSeed{};
+    Texture2D texCarrotItem{};
 
     Rectangle getPlotRect(int idx, const Farm& farm) const;
     Rectangle getHotbarSlotRect(int idx, const Player& player) const;

@@ -45,12 +45,14 @@ void GameRenderer::loadAssets(){
     texCarrotSprout = LoadTexture("assets/carrot_0001.png");
     texCarrotRipe   = LoadTexture("assets/carrot_0002.png");
     texCarrotSeed   = LoadTexture("assets/carrot_0003.png");
+    texCarrotItem  = LoadTexture("assets/carrot_0004.png");
 
     SetTextureFilter(texEmptyPlot,    TEXTURE_FILTER_POINT);
     SetTextureFilter(texPlantedPlot,  TEXTURE_FILTER_POINT);
     SetTextureFilter(texCarrotSprout, TEXTURE_FILTER_POINT);
     SetTextureFilter(texCarrotRipe,   TEXTURE_FILTER_POINT);
     SetTextureFilter(texCarrotSeed,   TEXTURE_FILTER_POINT);
+    SetTextureFilter(texCarrotItem,   TEXTURE_FILTER_POINT);
 }
 
 
@@ -60,6 +62,7 @@ void GameRenderer::unloadAssets(){
     UnloadTexture(texCarrotSprout);
     UnloadTexture(texCarrotRipe);
     UnloadTexture(texCarrotSeed);
+    UnloadTexture(texCarrotItem);
 }
 
 
@@ -130,7 +133,7 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
                     drawTextureInRect(texCarrotSeed, iconRect);
                     break;
                 case ItemType::CARROT:
-                    drawTextureInRect(texCarrotRipe, iconRect);
+                    drawTextureInRect(texCarrotItem, iconRect);
                     break;
             }
 
