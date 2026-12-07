@@ -52,18 +52,20 @@ void GameRenderer::loadAssets(){
     texPlantedPlot = loadPixelTexture("assets/plantedPlantingPlot.png");
 
     plantTextures[PlantType::CARROT] = {
+        loadPixelTexture(""),
         loadPixelTexture("assets/carrot_sprout.png"),
         loadPixelTexture("assets/carrot_ripe.png")
     };
     plantTextures[PlantType::WHEAT] = {
+        loadPixelTexture("assets/wheat_cropSeed.png"),
         loadPixelTexture("assets/wheat_sprout.png"),
         loadPixelTexture("assets/wheat_ripe.png")
     };
 
-    itemTextures[ItemType::CARROT_SEED] = loadPixelTexture("assets/carrot_seed.png");
-    itemTextures[ItemType::CARROT] = loadPixelTexture("assets/carrot_item.png");
-    // itemTextures[ItemType::WHEAT_SEED] = loadPixelTexture("assets/wheat_seed.png");
-    // itemTextures[ItemType::WHEAT] = loadPixelTexture("assets/wheat_item.png");
+    itemTextures[ItemType::CARROT_SEED] = loadPixelTexture("assets/carrot_itemSeed.png");
+    itemTextures[ItemType::CARROT]      = loadPixelTexture("assets/carrot_item.png");
+    // itemTextures[ItemType::WHEAT_SEED]  = loadPixelTexture("assets/wheat_seed.png");
+    itemTextures[ItemType::WHEAT]       = loadPixelTexture("assets/wheat_item.png");
 
 }
 
@@ -73,6 +75,7 @@ void GameRenderer::unloadAssets(){
     UnloadTexture(texPlantedPlot);
     
     for(auto& [type, textures] : plantTextures){
+        UnloadTexture(textures.seed);
         UnloadTexture(textures.sprout);
         UnloadTexture(textures.ripe);
     }
@@ -204,16 +207,17 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
     }
 
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
-        Rectangle rect = getPlotRect(i, farm);
         const auto& crop = plots[i].getCrop();
 
         if(!crop.has_value()) continue;
+        Rectangle rect = getPlotRect(i, farm);
 
         auto it = plantTextures.find(crop->getType());
         if(it == plantTextures.end()) continue;
 
         switch (crop->getStage()) {
             case GrowthStage::SEED:
+            drawSpriteOnPlot(it->second.seed, rect);
                 break;
             case GrowthStage::SPROUT:
                 drawSpriteOnPlot(it->second.sprout, rect);

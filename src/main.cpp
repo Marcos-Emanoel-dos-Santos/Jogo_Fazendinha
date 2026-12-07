@@ -7,6 +7,8 @@
 
 
 int main() {
+    ChangeDirectory(GetApplicationDirectory());
+
     const int screenWidth = 800;
     const int screenHeight = 450;
     constexpr const char* savePath = "save.sav";

@@ -8,6 +8,7 @@
 
 
 struct PlantTextures {
+    Texture seed{};
     Texture sprout{};
     Texture ripe{};
 };
