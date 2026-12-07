@@ -1,4 +1,5 @@
 #include "Plant.hpp"
+#include "GameDatabase.hpp"
 
 
 Plant::Plant(PlantType type) : type(type) {}
@@ -9,36 +10,33 @@ Plant::Plant(PlantType type, GrowthStage stage, float elapsedTime)
 void Plant::update(float dt){
     if(isRipe()) return;
 
+    const PlantDef& def = GameDatabase::getPlantDef(type);
     elapsedTime += dt;
 
-    if(stage == GrowthStage::SEED && elapsedTime >= 3.0f){
+    if(stage == GrowthStage::SEED && elapsedTime >= def.timeToSprout){
         stage = GrowthStage::SPROUT;
     }
-    else if(stage == GrowthStage::SPROUT && elapsedTime >= 6.0f){
+    else if(stage == GrowthStage::SPROUT && elapsedTime >= def.timeToRipe){
         stage = GrowthStage::RIPE;
     }
 }
 
 
 HarvestResult Plant::calculateHarvest() const {
-
-    HarvestResult result{type, 0, 0};
+    const PlantDef& def = GameDatabase::getPlantDef(type);
     
     switch(stage){
         case GrowthStage::SEED:
-            result = {type, 0, 1};
-            return result;
+            return { type, def.seedYield.crop, def.seedYield.seed };     // crop, seed
 
         case GrowthStage::SPROUT:
-            result = {type, 0, 1};
-            return result;
+            return { type, def.sproutYield.crop, def.sproutYield.seed }; // crop, seed
 
         case GrowthStage::RIPE:
-            result = {type, 2, 0};
-            return result;
+            return { type, def.ripeYield.crop, def.ripeYield.seed };     // crop, seed
     }
 
-    return result;
+    return { type, 0, 0 };
 }
 
 

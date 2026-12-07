@@ -4,6 +4,13 @@
 #include "Farm.hpp"
 #include "Player.hpp"
 #include <optional>
+#include <unordered_map>
+
+
+struct PlantTextures {
+    Texture sprout{};
+    Texture ripe{};
+};
 
 
 class GameRenderer {
@@ -13,12 +20,11 @@ private:
     int tileSize;
     int gap;
 
+    std::unordered_map<PlantType, PlantTextures> plantTextures;
+    std::unordered_map<ItemType, Texture2D> itemTextures;
+
     Texture2D texEmptyPlot{};
     Texture2D texPlantedPlot{};
-    Texture2D texCarrotSprout{};
-    Texture2D texCarrotRipe{};
-    Texture2D texCarrotSeed{};
-    Texture2D texCarrotItem{};
 
     Rectangle getPlotRect(int idx, const Farm& farm) const;
     Rectangle getHotbarSlotRect(int idx, const Player& player) const;

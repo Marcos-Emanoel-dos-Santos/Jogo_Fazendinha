@@ -6,6 +6,14 @@ GameRenderer::GameRenderer(int screenWidth, int screenHeight, int tileSize, int 
 : screenWidth(screenWidth), screenHeight(screenHeight), tileSize(tileSize), gap(gap) {}
 
 
+static Texture2D loadPixelTexture(const char* path){
+    Texture2D tex = LoadTexture(path);
+    SetTextureFilter(tex, TEXTURE_FILTER_POINT);
+
+    return tex;
+}
+
+
 Rectangle GameRenderer::getPlotRect(int idx, const Farm& farm) const {
     int rows = farm.getRows();  int cols = farm.getCols();
 
@@ -40,29 +48,40 @@ Rectangle GameRenderer::getHotbarSlotRect(int idx, const Player& player) const {
 
 
 void GameRenderer::loadAssets(){
-    texEmptyPlot    = LoadTexture("assets/EmptyPlot.png");
-    texPlantedPlot  = LoadTexture("assets/plantedPlantingPlot.png");
-    texCarrotSprout = LoadTexture("assets/carrot_0001.png");
-    texCarrotRipe   = LoadTexture("assets/carrot_0002.png");
-    texCarrotSeed   = LoadTexture("assets/carrot_0003.png");
-    texCarrotItem  = LoadTexture("assets/carrot_0004.png");
+    texEmptyPlot = loadPixelTexture("assets/EmptyPlot.png");
+    texPlantedPlot = loadPixelTexture("assets/plantedPlantingPlot.png");
 
-    SetTextureFilter(texEmptyPlot,    TEXTURE_FILTER_POINT);
-    SetTextureFilter(texPlantedPlot,  TEXTURE_FILTER_POINT);
-    SetTextureFilter(texCarrotSprout, TEXTURE_FILTER_POINT);
-    SetTextureFilter(texCarrotRipe,   TEXTURE_FILTER_POINT);
-    SetTextureFilter(texCarrotSeed,   TEXTURE_FILTER_POINT);
-    SetTextureFilter(texCarrotItem,   TEXTURE_FILTER_POINT);
+    plantTextures[PlantType::CARROT] = {
+        loadPixelTexture("assets/carrot_sprout.png"),
+        loadPixelTexture("assets/carrot_ripe.png")
+    };
+    // plantTextures[PlantType::WHEAT] = {
+        // loadPixelTexture("assets/wheat_sprout.png"),
+        // loadPixelTexture("assets/wheat_ripe.png")
+    // };
+
+    itemTextures[ItemType::CARROT_SEED] = loadPixelTexture("assets/carrot_seed.png");
+    itemTextures[ItemType::CARROT] = loadPixelTexture("assets/carrot_item.png");
+    // itemTextures[ItemType::WHEAT_SEED] = loadPixelTexture("assets/wheat_seed.png");
+    // itemTextures[ItemType::WHEAT] = loadPixelTexture("assets/wheat_item.png");
+
 }
 
 
 void GameRenderer::unloadAssets(){
     UnloadTexture(texEmptyPlot);
     UnloadTexture(texPlantedPlot);
-    UnloadTexture(texCarrotSprout);
-    UnloadTexture(texCarrotRipe);
-    UnloadTexture(texCarrotSeed);
-    UnloadTexture(texCarrotItem);
+    
+    for(auto& [type, textures] : plantTextures){
+        UnloadTexture(textures.sprout);
+        UnloadTexture(textures.ripe);
+    }
+    plantTextures.clear();
+
+    for(auto& [type, texture] : itemTextures){
+        UnloadTexture(texture);
+    }
+    itemTextures.clear();
 }
 
 
@@ -128,14 +147,11 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
                 slotRect.height - 8
             };
 
-            switch(inventorySlots[i]->type){
-                case ItemType::CARROT_SEED:
-                    drawTextureInRect(texCarrotSeed, iconRect);
-                    break;
-                case ItemType::CARROT:
-                    drawTextureInRect(texCarrotItem, iconRect);
-                    break;
+            auto it = itemTextures.find(inventorySlots[i]->type);
+            if (it != itemTextures.end()) {
+                drawTextureInRect(it->second, iconRect);
             }
+        
 
             const char* qtyItemText = TextFormat("x%d", inventorySlots[i]->quantity);
             int fontSize = 10;
@@ -167,16 +183,18 @@ void GameRenderer::draw(const Farm& farm, const Player& player) const {
 
         drawTextureInRect(texPlantedPlot, rect);
 
-        switch(crop->getStage()){
-        case GrowthStage::SEED:
-
-            break;
-        case GrowthStage::SPROUT:
-            drawTextureInRect(texCarrotSprout, rect);
-            break;
-        case GrowthStage::RIPE:
-            drawTextureInRect(texCarrotRipe, rect);
-            break;
+        auto it = plantTextures.find(crop->getType());
+        if (it != plantTextures.end()) {
+            switch (crop->getStage()) {
+                case GrowthStage::SEED:
+                    break;
+                case GrowthStage::SPROUT:
+                    drawTextureInRect(it->second.sprout, rect);
+                    break;
+                case GrowthStage::RIPE:
+                    drawTextureInRect(it->second.ripe, rect);
+                    break;
+            }
         }
 
         //DrawRectangleRec(getPlotRect(i, farm), plotColor);
