@@ -1,7 +1,7 @@
 #include "raylib.h"
 #include "Farm.hpp"
 #include "Player.hpp"
-#include "GameRenderer.hpp"
+#include "Render/GameRenderer.hpp"
 #include "GameSession.hpp"
 #include "SaveManager.hpp"
 

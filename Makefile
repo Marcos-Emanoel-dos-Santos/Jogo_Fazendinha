@@ -8,7 +8,7 @@ ASSETS_DIR := assets
 DIST_DIR   := dist
 GAME_NAME  := Fazendinha
 
-SRCS       := $(wildcard $(SRC_DIR)/*.cpp)
+SRCS := $(shell find $(SRC_DIR) -name '*.cpp')
 CXXFLAGS   := -Wall -Wextra -std=c++17 -Ilibs/raylib/include
 DEPFLAGS   := -MMD -MP
 
@@ -82,10 +82,12 @@ $(TARGET_WIN): $(OBJS_WIN) | $(OUT_DIR)
 # ==========================================
 # 6. Compilação Incremental (.cpp -> .o + .d)
 # ==========================================
-$(OBJ_DIR_LINUX)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR_LINUX)
+$(OBJ_DIR_LINUX)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p $(dir $@)
 	$(CXX_LINUX) $(CXXFLAGS) $(DEPFLAGS) -c $< -o $@
 
-$(OBJ_DIR_WIN)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR_WIN)
+$(OBJ_DIR_WIN)/%.o: $(SRC_DIR)/%.cpp
+	@mkdir -p $(dir $@)
 	$(CXX_WIN) $(CXXFLAGS_WIN) $(DEPFLAGS) -c $< -o $@
 
 # ==========================================

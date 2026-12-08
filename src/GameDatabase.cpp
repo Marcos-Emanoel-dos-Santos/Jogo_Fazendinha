@@ -3,52 +3,86 @@
 
 
 namespace GameDatabase {
-std::optional<PlantType> getPlantForSeed(ItemType item){
-    switch(item){
-        case ItemType::CARROT_SEED: return PlantType::CARROT;
-        case ItemType::WHEAT_SEED:  return PlantType::WHEAT;
-        default:               return std::nullopt;
-    }
-}
 
-
-ItemType getCropItem(PlantType type){
-    return getPlantDef(type).cropItem;
-}
-
-ItemType getSeedItem(PlantType type){
-    return getPlantDef(type).seedItem;
-}
-
-
-const PlantDef& getPlantDef(PlantType type){
+const std::unordered_map<PlantType, PlantDef>& getAllPlants(){
     static const std::unordered_map<PlantType, PlantDef> defs = {
-        { PlantType::CARROT, { ItemType::CARROT_SEED, ItemType::CARROT, 3.0f, 6.0f,  {1, 0}, {1, 0}, {0, 2} } },
-        { PlantType::WHEAT,  { ItemType::WHEAT_SEED,  ItemType::WHEAT,  5.0f, 12.0f, {1, 0}, {1, 0}, {0, 3} } },
+        {
+            PlantType::CARROT,
+            {
+                ItemType::CARROT_SEED, ItemType::CARROT,
+                3.0f, 6.0f, {1, 0}, {1, 0}, {0, 2},
+                "", "assets/carrot_sprout.png", "assets/carrot_ripe.png"
+            }
+        },
+        {
+            PlantType::WHEAT,
+            {
+                ItemType::WHEAT_SEED, ItemType::WHEAT,
+                5.0f, 12.0f, {1, 0}, {1, 0}, {0, 3},
+                "assets/wheat_cropSeed.png", "assets/wheat_sprout.png", "assets/wheat_ripe.png"
+            }
+        },
     };
 
-    return defs.at(type);
+    return defs;
 }
 
 
-int getBuyPrice(ItemType item){
-    switch(item){
-        case ItemType::CARROT_SEED: return 2;
-        case ItemType::WHEAT_SEED:  return 6;
-        default:                    return 0;
-    }
+const std::unordered_map<ItemType, ItemDef>& getAllItems(){
+    static const std::unordered_map<ItemType, ItemDef> defs = {
+        {
+            ItemType::CARROT,
+            {
+                "Carrot",
+                0, 4,
+                "assets/carrot_item.png",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::CARROT_SEED,
+            {
+                "Carrot seed",
+                2, 2,
+                "assets/carrot_itemSeed.png",
+                PlantType::CARROT
+            }
+        },
+        {
+            ItemType::WHEAT,
+            {
+                "Wheat",
+                0, 12,
+                "assets/wheat_item.png",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::WHEAT_SEED,
+            {
+                "Wheat seed",
+                6, 6,
+                "assets/wheat_itemSeed.png",
+                PlantType::WHEAT
+            }
+        },
+    };
+
+    return defs;
 }
 
 
-int getSellPrice(ItemType item){
-    switch(item){
-        case ItemType::CARROT:      return 4;
-        case ItemType::CARROT_SEED: return 2;
-        case ItemType::WHEAT:       return 12;
-        case ItemType::WHEAT_SEED:  return 6;
-        default:                    return 0;
-    }
-}
+
+std::optional<PlantType> getPlantForSeed(ItemType type){  return getItemDef(type).plantsInto;  }
+const PlantDef& getPlantDef(PlantType type){  return getAllPlants().at(type);  }
+const ItemDef& getItemDef(ItemType type){  return getAllItems().at(type);  }
+
+ItemType getCropItem(PlantType type){  return getPlantDef(type).cropItem;  }
+ItemType getSeedItem(PlantType type){  return getPlantDef(type).seedItem;  }
+
+int getBuyPrice(ItemType type){  return getItemDef(type).buyPrice;  }
+int getSellPrice(ItemType type){  return getItemDef(type).sellPrice;  }
+
 
 }
 
