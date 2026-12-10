@@ -4,6 +4,8 @@
 #include "AssetManager.hpp"
 #include "FarmRenderer.hpp"
 #include "HudRenderer.hpp"
+#include "MarketRenderer.hpp"
+#include "UIState.hpp"
 #include "RenderUtils.hpp"
 #include "../palette.hpp"
 #include <optional>
@@ -14,6 +16,7 @@ private:
     AssetManager assets;
     FarmRenderer farmRenderer;
     HudRenderer hudRenderer;
+    MarketRenderer marketRenderer;
 
 public:
     GameRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 0);
@@ -24,5 +27,9 @@ public:
     std::optional<int> getPlotIndexAt(Vector2 mousePos, const Farm& farm) const;
     std::optional<int> getHotbarSlotAt(Vector2 mousePos, const Player& player) const;
 
-    void draw(const Farm& farm, const Player& player) const;
+    bool isAtMarketCloseButton(Vector2 mousePos) const;
+    bool isInsideMarketPanel(Vector2 mousePos) const;
+    std::optional<ItemType> getMarketBuyItemAt(Vector2 mousePos) const;
+
+    void draw(const Farm& farm, const Player& player, UIState uiState) const;
 };

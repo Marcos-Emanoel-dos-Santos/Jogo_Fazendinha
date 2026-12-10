@@ -132,6 +132,8 @@ bool GameSession::tryBuyItem(ItemType type, int amount){
     if(amount <= 0) return false;
 
     int itemPrice = GameDatabase::getBuyPrice(type);
+    if(itemPrice <= 0) return false;
+
     int totalPrice = itemPrice * amount;
 
     if(!player.canAfford(totalPrice)) return false;

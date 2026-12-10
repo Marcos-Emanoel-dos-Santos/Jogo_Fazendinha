@@ -72,6 +72,21 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
 }
 
 
+std::vector<ItemType> getBuyableItems(){
+    std::vector<ItemType> items;
+
+    for(const auto& [type, def] : getAllItems()){
+        if(def.buyPrice > 0){
+            items.push_back(type);
+        }
+    }
+    std::sort(items.begin(), items.end(), [](ItemType a, ItemType b){
+        return getBuyPrice(a) < getBuyPrice(b);
+    });
+
+    return items;
+}
+
 
 std::optional<PlantType> getPlantForSeed(ItemType type){  return getItemDef(type).plantsInto;  }
 const PlantDef& getPlantDef(PlantType type){  return getAllPlants().at(type);  }

@@ -2,7 +2,8 @@
 
 
 GameRenderer::GameRenderer(int screenWidth, int screenHeight, int tileSize, int gap)
-: farmRenderer(screenWidth, screenHeight, tileSize, gap), hudRenderer(screenWidth, 44, gap) {}
+: farmRenderer(screenWidth, screenHeight, tileSize, gap), hudRenderer(screenWidth, 44, gap),
+marketRenderer(screenWidth, screenHeight) {}
 
 
 void GameRenderer::loadAssets(){
@@ -25,18 +26,33 @@ std::optional<int> GameRenderer::getHotbarSlotAt(Vector2 mousePos, const Player&
 }
 
 
-void GameRenderer::draw(const Farm& farm, const Player& player) const {
+bool GameRenderer::isAtMarketCloseButton(Vector2 mousePos) const {
+    return marketRenderer.isAtCloseButton(mousePos);
+}
+
+bool GameRenderer::isInsideMarketPanel(Vector2 mousePos) const {
+    return marketRenderer.isInsidePanel(mousePos);
+}
+
+std::optional<ItemType> GameRenderer::getMarketBuyItemAt(Vector2 mousePos) const {
+    return marketRenderer.getBuyItemAt(mousePos);
+}
+
+
+void GameRenderer::draw(const Farm& farm, const Player& player, UIState uiState) const {
     BeginDrawing();
     ClearBackground(Palette::SkyBlue);
 
-
-    // DRAWS THE FARM
     farmRenderer.draw(farm, assets);
-
-
-    // DRAWS COINS AND HOTBAR
     hudRenderer.draw(player, assets);
-    
+
+    switch (uiState) {
+        case UIState::NONE:
+            break;
+        case UIState::MARKET:
+            marketRenderer.draw(player, assets);
+            break;
+    }
 
     EndDrawing();
 }

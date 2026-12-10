@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <algorithm>
 
 
 struct StageYield {
@@ -49,6 +50,8 @@ namespace GameDatabase {
 
     const std::unordered_map<ItemType, ItemDef>& getAllItems();
     const std::unordered_map<PlantType, PlantDef>& getAllPlants();
+
+    std::vector<ItemType> getBuyableItems();
 
     const PlantDef& getPlantDef(PlantType type);
     const ItemDef& getItemDef(ItemType type);
