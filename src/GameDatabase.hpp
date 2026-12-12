@@ -52,6 +52,7 @@ namespace GameDatabase {
     const std::unordered_map<PlantType, PlantDef>& getAllPlants();
 
     std::vector<ItemType> getBuyableItems();
+    std::vector<ItemType> getSellableItems();
 
     const PlantDef& getPlantDef(PlantType type);
     const ItemDef& getItemDef(ItemType type);

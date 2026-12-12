@@ -144,6 +144,18 @@ bool GameSession::tryBuyItem(ItemType type, int amount){
     return true;
 }
 
+bool GameSession::trySellItem(ItemType type, int amount) {
+    if (amount <= 0) return false;
+
+    int itemPrice = GameDatabase::getSellPrice(type);
+    if (itemPrice <= 0) return false;
+
+    if (!player.removeFromInventory(type, amount)) return false;
+
+    player.earnCoins(itemPrice * amount);
+    return true;
+}
+
 const Farm& GameSession::getFarm() const {
     return farm;
 }

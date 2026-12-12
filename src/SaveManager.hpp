@@ -20,7 +20,7 @@ struct SavedPlot {
 };
 
 struct SaveData {
-    int coins;
+    int coins = 0;
     int inventorySize = 10;
     std::vector<SavedSlot> slots;
 

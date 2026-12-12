@@ -27,9 +27,11 @@ public:
     std::optional<int> getPlotIndexAt(Vector2 mousePos, const Farm& farm) const;
     std::optional<int> getHotbarSlotAt(Vector2 mousePos, const Player& player) const;
 
+
     bool isAtMarketCloseButton(Vector2 mousePos) const;
     bool isInsideMarketPanel(Vector2 mousePos) const;
-    std::optional<ItemType> getMarketBuyItemAt(Vector2 mousePos) const;
+    std::optional<MarketTab> getMarketTabAt(Vector2 mousePos) const;
+    std::optional<ItemType> getMarketActionItemAt(Vector2 mousePos, const Player& player, MarketTab tab) const;
 
     void draw(const Farm& farm, const Player& player, UIState uiState) const;
 };

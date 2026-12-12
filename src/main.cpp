@@ -1,10 +1,10 @@
 #include "raylib.h"
 #include "Farm.hpp"
 #include "Player.hpp"
-#include "Render/GameRenderer.hpp"
-#include "Render/UIState.hpp"
 #include "GameSession.hpp"
 #include "SaveManager.hpp"
+#include "Render/GameRenderer.hpp"
+#include "Render/UIState.hpp"
 
 
 int main() {
@@ -20,7 +20,7 @@ int main() {
         session.loadSaveData(*saved);
     }
     GameRenderer renderer(screenWidth, screenHeight);
-    UIState uiState = UIState::NONE;
+    UIState uiState = NoScreen{};
 
 
     //SetConfigFlags(FLAG_FULLSCREEN_MODE);
@@ -37,64 +37,69 @@ int main() {
         float dt = GetFrameTime();
 
 
-        
-
-
-        if(IsKeyPressed(KEY_E)){
-            session.trySellSelected(1);
-        }
-
-        // if(IsKeyPressed(KEY_Q)){
-        //     session.tryBuyItem(ItemType::CARROT_SEED, 1);
-        // }
-
         if(IsKeyPressed(KEY_S)){
             SaveManager::save(session.createSaveData(), savePath);
         }
 
         if(IsKeyPressed(KEY_M)){
-            uiState = (uiState == UIState::MARKET) ? UIState::NONE : UIState::MARKET;
+            if(std::holds_alternative<MarketScreen>(uiState)){
+                uiState = NoScreen{};
+            }
+            else {
+                uiState = MarketScreen{};
+            }
         }
 
         if(IsKeyPressed(KEY_ESCAPE)){
-            uiState = UIState::NONE;
+            uiState = NoScreen{};
         }
 
 
-        switch(uiState){
-        case UIState::NONE:
-            // ALTERAR CONFORME O NÚMERO DE SLOTS DA HOTBAR
-            for(int i = 0; i < 9; i++){
-                if(IsKeyPressed(KEY_ONE + i)){
-                    session.selectSlot(i);
-                }
-            }
-            // SÓ EXISTE SE HOTBAR TIVER 10 SLOTS
-            if(IsKeyPressed(KEY_ZERO)){
-                session.selectSlot(9);
-            }
+        std::optional<UIState> nextState;
 
-            if(auto idx = renderer.getPlotIndexAt(mousePos, session.getFarm())){
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                    session.tryInteract(*idx);
+        std::visit(overloaded{
+            [&](const NoScreen&) {
+                // ALTERAR CONFORME O NÚMERO DE SLOTS DA HOTBAR
+                for (int i = 0; i < 9; i++) {
+                    if (IsKeyPressed(KEY_ONE + i)) {
+                        session.selectSlot(i);
+                    }
                 }
-                else if(IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)){
-                    session.tryHarvest(*idx);
+                // SÓ EXISTE SE HOTBAR TIVER 10 SLOTS
+                if (IsKeyPressed(KEY_ZERO)) {
+                    session.selectSlot(9);
                 }
-            }
 
-        break;
-            
-        case UIState::MARKET:
-            if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
-                if(renderer.isAtMarketCloseButton(mousePos) || !renderer.isInsideMarketPanel(mousePos)){
-                    uiState = UIState::NONE;
+                if (auto idx = renderer.getPlotIndexAt(mousePos, session.getFarm())) {
+                    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                        session.tryInteract(*idx);
+                    } else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+                        session.tryHarvest(*idx);
+                    }
                 }
-                else if(auto item = renderer.getMarketBuyItemAt(mousePos)){
-                    session.tryBuyItem(*item, 1);
+            },
+            [&](MarketScreen& market) {
+                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    if (renderer.isAtMarketCloseButton(mousePos) || !renderer.isInsideMarketPanel(mousePos)) {
+                        uiState = NoScreen{};
+                        return;
+                    }
+                    if (auto clickedTab = renderer.getMarketTabAt(mousePos)) {
+                        market.tab = *clickedTab;
+                    } else if (auto item = renderer.getMarketActionItemAt(mousePos, session.getPlayer(), market.tab)) {
+                        if (market.tab == MarketTab::BUY) {
+                            session.tryBuyItem(*item, 1);
+                        } else {
+                            session.trySellItem(*item, 1);
+                        }
+                    }
                 }
-            }
-            break;
+            },
+            [](const MillScreen&) {}
+        }, uiState);
+
+        if (nextState) {
+            uiState = *nextState;
         }
 
 

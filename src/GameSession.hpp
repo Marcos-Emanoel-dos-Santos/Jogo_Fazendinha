@@ -23,7 +23,8 @@ public:
 
     void selectSlot(int idx);
     bool trySellSelected(int amount = 1);
-    bool tryBuyItem(ItemType type, int amount = 1);    
+    bool tryBuyItem(ItemType type, int amount = 1);   
+    bool trySellItem(ItemType type, int amount = 1); 
 
     const Farm&   getFarm()   const;
     const Player& getPlayer() const;

@@ -34,8 +34,12 @@ bool GameRenderer::isInsideMarketPanel(Vector2 mousePos) const {
     return marketRenderer.isInsidePanel(mousePos);
 }
 
-std::optional<ItemType> GameRenderer::getMarketBuyItemAt(Vector2 mousePos) const {
-    return marketRenderer.getBuyItemAt(mousePos);
+std::optional<MarketTab> GameRenderer::getMarketTabAt(Vector2 mousePos) const {
+    return marketRenderer.getTabAt(mousePos);
+}
+
+std::optional<ItemType> GameRenderer::getMarketActionItemAt(Vector2 mousePos, const Player& player, MarketTab tab) const {
+    return marketRenderer.getActionItemAt(mousePos, player, tab);
 }
 
 
@@ -46,13 +50,15 @@ void GameRenderer::draw(const Farm& farm, const Player& player, UIState uiState)
     farmRenderer.draw(farm, assets);
     hudRenderer.draw(player, assets);
 
-    switch (uiState) {
-        case UIState::NONE:
-            break;
-        case UIState::MARKET:
-            marketRenderer.draw(player, assets);
-            break;
-    }
+    std::visit(overloaded{
+        [](const NoScreen){},
+        [&](const MarketScreen& market){
+            marketRenderer.draw(player, assets, market.tab);
+        },
+        [](const MillScreen&){
+            // implementar futuramente
+        }
+    }, uiState);
 
     EndDrawing();
 }

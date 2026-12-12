@@ -23,6 +23,8 @@ public:
 
     bool addItem(ItemType type, int amount);
     bool consumeSelected(int amount = 1);
+    int countItem(ItemType type) const;
+    bool removeItem(ItemType type, int amount);
 
     void reset(int newSize);
     bool setSlot(int idx, ItemType type, int qty);

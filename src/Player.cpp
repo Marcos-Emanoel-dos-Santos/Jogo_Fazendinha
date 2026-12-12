@@ -35,6 +35,10 @@ bool Player::consumeSelected(int amount){
     return inventory.consumeSelected(amount);
 }
 
+bool Player::removeFromInventory(ItemType type, int amount) {
+    return inventory.removeItem(type, amount);
+}
+
 void Player::selectSlot(int idx){
     inventory.selectSlot(idx);
 }

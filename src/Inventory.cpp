@@ -62,6 +62,40 @@ bool Inventory::consumeSelected(int amount){
 }
 
 
+int Inventory::countItem(ItemType type) const {
+    int count = 0;
+
+    for(auto& slot : slots){
+        if(slot.has_value() && type == slot->type){
+            count += slot->quantity;
+        }
+    }
+
+    return count;
+}
+
+
+bool Inventory::removeItem(ItemType type, int amount) {
+    if (amount <= 0 || countItem(type) < amount) return false;
+
+    int remaining = amount;
+    for (auto& slot : slots) {
+        if (!slot.has_value() || slot->type != type) continue;
+
+        if (slot->quantity > remaining) {
+            slot->quantity -= remaining;
+            return true;
+        }
+
+        remaining -= slot->quantity;
+        slot.reset();
+        if (remaining == 0) return true;
+    }
+
+    return true;
+}
+
+
 void Inventory::reset(int newSize){
     slots.assign(newSize > 0 ? newSize : 1, std::nullopt);
     selectedIdx = 0;

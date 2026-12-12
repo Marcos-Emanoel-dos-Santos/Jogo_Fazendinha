@@ -88,6 +88,22 @@ std::vector<ItemType> getBuyableItems(){
 }
 
 
+std::vector<ItemType> getSellableItems(){
+    std::vector<ItemType> items;
+
+    for(const auto& [type, def] : getAllItems()){
+        if(def.sellPrice > 0){
+            items.push_back(type);
+        }
+    }
+    std::sort(items.begin(), items.end(), [](ItemType a, ItemType b){
+        return getSellPrice(a) < getSellPrice(b);
+    });
+
+    return items;
+}
+
+
 std::optional<PlantType> getPlantForSeed(ItemType type){  return getItemDef(type).plantsInto;  }
 const PlantDef& getPlantDef(PlantType type){  return getAllPlants().at(type);  }
 const ItemDef& getItemDef(ItemType type){  return getAllItems().at(type);  }
