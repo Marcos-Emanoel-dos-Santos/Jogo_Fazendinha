@@ -25,14 +25,23 @@ private:
     float elapsedTime = 0.0f;
 
 public:
+    // Criação do objeto
+    // Tipo da planta
     explicit Plant(PlantType type);
-    explicit Plant(PlantType, GrowthStage stage, float elapsedTime);
+    // Tipo da planta, estágio, tempo passado (restaurando save)
+    explicit Plant(PlantType type, GrowthStage stage, float elapsedTime);
 
-    void update(float dt);
+    // Plantio e colheita
+    bool isRipe() const;
     HarvestResult calculateHarvest() const;
 
+    // Tipo da planta
     PlantType getType() const;
+
+    // Estado da planta
     GrowthStage getStage() const;
     float getElapsedTime() const;
-    bool isRipe() const;
+
+    // update
+    void update(float dt);
 };

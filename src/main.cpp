@@ -86,11 +86,16 @@ int main() {
                     }
                     if (auto clickedTab = renderer.getMarketTabAt(mousePos)) {
                         market.tab = *clickedTab;
-                    } else if (auto item = renderer.getMarketActionItemAt(mousePos, session.getPlayer(), market.tab)) {
+                    } else if (auto arrow = renderer.getMarketAmountArrowAt(mousePos, session.getPlayer(), market)) {
+                        market.cycleAmount(arrow->type, arrow->delta);
+                    } else if (auto item = renderer.getMarketActionItemAt(mousePos, session.getPlayer(), market)) {
+                        auto opt = market.getAmountOption(*item);
+                        int qty  = resolveMarketQuantity(session.getPlayer(), market.tab, *item, opt);
+
                         if (market.tab == MarketTab::BUY) {
-                            session.tryBuyItem(*item, 1);
+                            session.tryBuyItem(*item, qty);
                         } else {
-                            session.trySellItem(*item, 1);
+                            session.trySellItem(*item, qty);
                         }
                     }
                 }

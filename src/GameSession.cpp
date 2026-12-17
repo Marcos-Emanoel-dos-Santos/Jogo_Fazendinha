@@ -4,8 +4,7 @@
 
 GameSession::GameSession(int rows, int cols, int initialCoins)
 : farm(rows, cols), player(initialCoins) {
-    player.addToInventory(ItemType::CARROT_SEED, 2);
-    player.addToInventory(ItemType::WHEAT_SEED, 1);
+    player.addToInventory(ItemType::CARROT_SEED, 1);
 }
 
 
@@ -113,20 +112,6 @@ void GameSession::selectSlot(int idx){
     player.selectSlot(idx);
 }
 
-bool GameSession::trySellSelected(int amount){
-    if(amount <= 0) return false;
-
-    const auto& selected = player.getSelectedItem();
-    if(!selected.has_value()) return false;
-
-    int itemPrice = GameDatabase::getSellPrice(selected->type);
-    if(itemPrice <= 0) return false;
-
-    if(!player.consumeSelected(amount)) return false;
-
-    player.earnCoins(itemPrice * amount);
-    return true;
-}
 
 bool GameSession::tryBuyItem(ItemType type, int amount){
     if(amount <= 0) return false;

@@ -92,6 +92,47 @@ Rectangle MarketRenderer::getActionButtonRect(int rowIdx) const {
 }
 
 
+Rectangle MarketRenderer::getUpArrowRect(int rowIdx) const {
+    Rectangle row       = getRowRect(rowIdx);
+    Rectangle actionBtn = getActionButtonRect(rowIdx);
+
+    float selectorWidth = 52.0f;
+    float gap           = 10.0f;
+    float arrowHeight   = 16.0f;
+
+    return Rectangle{
+        actionBtn.x - selectorWidth - gap,
+        row.y + 4.0f,
+        selectorWidth,
+        arrowHeight
+    };
+}
+
+
+Rectangle MarketRenderer::getAmountTextRect(int rowIdx) const {
+    Rectangle upArrow = getUpArrowRect(rowIdx);
+
+    return Rectangle{
+        upArrow.x,
+        upArrow.y + upArrow.height,
+        upArrow.width,
+        20.0f
+    };
+}
+
+
+Rectangle MarketRenderer::getDownArrowRect(int rowIdx) const {
+    Rectangle textRect = getAmountTextRect(rowIdx);
+
+    return Rectangle{
+        textRect.x,
+        textRect.y + textRect.height,
+        textRect.width,
+        16.0f
+    };
+}
+
+
 bool MarketRenderer::isAtCloseButton(Vector2 mousePos) const {
     return CheckCollisionPointRec(mousePos, getCloseButtonRect());
 }
@@ -100,8 +141,28 @@ bool MarketRenderer::isInsidePanel(Vector2 mousePos) const {
 }
 
 
-std::optional<ItemType> MarketRenderer::getActionItemAt(Vector2 mousePos, const Player& player, MarketTab tab) const {
-    auto rows = buildRows(player, tab);
+std::optional<MarketArrowHit> MarketRenderer::getAmountArrowAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    auto rows = buildRows(player, market);
+
+    for (int i = 0; i < static_cast<int>(rows.size()); i++) {
+        if (CheckCollisionPointRec(mousePos, getUpArrowRect(i))) {
+            return MarketArrowHit{rows[i].type, +1};
+        }
+        if (CheckCollisionPointRec(mousePos, getDownArrowRect(i))) {
+            return MarketArrowHit{rows[i].type, -1};
+        }
+    }
+
+    return std::nullopt;
+}
+
+
+std::optional<ItemType> MarketRenderer::getActionItemAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const {
+    auto rows = buildRows(player, market);
 
     for(int i = 0; i < static_cast<int>(rows.size()); i++){
         if(CheckCollisionPointRec(mousePos, getActionButtonRect(i))){
@@ -113,33 +174,53 @@ std::optional<ItemType> MarketRenderer::getActionItemAt(Vector2 mousePos, const 
 }
 
 
-std::vector<MarketRenderer::RowEntry> MarketRenderer::buildRows(const Player& player, MarketTab tab) const {
+std::vector<MarketRenderer::RowEntry> MarketRenderer::buildRows(
+    const Player& player,
+    const MarketScreen& market
+) const {
     std::vector<RowEntry> rows;
 
-    switch(tab){
+    switch (market.tab) {
         case MarketTab::BUY:
-            for(ItemType type : GameDatabase::getBuyableItems()){
-                const ItemDef& def = GameDatabase::getItemDef(type);
+            for (ItemType type : GameDatabase::getBuyableItems()) {
+                const ItemDef& def     = GameDatabase::getItemDef(type);
+                MarketAmountOption opt = market.getAmountOption(type);
+                int qty                = resolveMarketQuantity(player, MarketTab::BUY, type, opt);
+
+                std::string subtitle = (opt == MarketAmountOption::MAX)
+                    ? TextFormat("%d coins (x%d)", def.buyPrice * qty, qty)
+                    : TextFormat("%d coins", def.buyPrice * qty);
+
+                bool canBuy = (qty > 0) && player.canAfford(def.buyPrice * qty);
+
                 rows.push_back({
                     type,
-                    TextFormat("%d coins", def.buyPrice),
+                    subtitle,
+                    marketAmountLabel(opt),
                     "Buy",
-                    player.canAfford(def.buyPrice)
+                    canBuy
                 });
             }
             break;
 
         case MarketTab::SELL:
-            for(ItemType type : GameDatabase::getSellableItems()){
+            for (ItemType type : GameDatabase::getSellableItems()) {
                 int owned = player.getInventory().countItem(type);
-                if(owned == 0) continue;
+                if (owned == 0) continue;
 
-                const ItemDef& def = GameDatabase::getItemDef(type);
+                const ItemDef& def     = GameDatabase::getItemDef(type);
+                MarketAmountOption opt = market.getAmountOption(type);
+                int qty                = resolveMarketQuantity(player, MarketTab::SELL, type, opt);
+
+                std::string subtitle = TextFormat("%d coins (have %d)", def.sellPrice * qty, owned);
+                bool canSell = (qty > 0) && (owned >= qty);
+
                 rows.push_back({
                     type,
-                    TextFormat("%d coins (x%d)", def.sellPrice, owned),
+                    subtitle,
+                    marketAmountLabel(opt),
                     "Sell",
-                    owned > 0
+                    canSell
                 });
             }
             break;
@@ -149,22 +230,19 @@ std::vector<MarketRenderer::RowEntry> MarketRenderer::buildRows(const Player& pl
 }
 
 
-void MarketRenderer::draw(const Player& player, const AssetManager& assets, MarketTab tab) const {
+void MarketRenderer::draw(const Player& player, const AssetManager& assets, const MarketScreen& market) const {
     DrawRectangle(0, 0, screenWidth, screenHeight, Color{0, 0, 0, 140});
-
 
     Rectangle panel = getPanelRect();
     DrawRectangleRec(panel, Palette::StaleGray);
     DrawRectangleLinesEx(panel, 3, Palette::MidnightBlack);
 
-
     DrawText("Market", static_cast<int>(panel.x + 20), static_cast<int>(panel.y + 16), 24, Palette::OffWhite);
-
 
     auto drawTab = [&](MarketTab targetTab, const char* label) {
         Rectangle tabRect = getTabRect(targetTab);
-        Color bg = (tab == targetTab) ? Palette::WarmYellow : Palette::DarkStale;
-        Color fg = (tab == targetTab) ? Palette::MidnightBlack : Palette::OffWhite;
+        Color bg = (market.tab == targetTab) ? Palette::WarmYellow : Palette::DarkStale;
+        Color fg = (market.tab == targetTab) ? Palette::MidnightBlack : Palette::OffWhite;
 
         DrawRectangleRec(tabRect, bg);
         DrawRectangleLinesEx(tabRect, 2, Palette::MidnightBlack);
@@ -181,48 +259,78 @@ void MarketRenderer::draw(const Player& player, const AssetManager& assets, Mark
     drawTab(MarketTab::BUY,  "Buy");
     drawTab(MarketTab::SELL, "Sell");
 
-
     Rectangle closeBtn = getCloseButtonRect();
     DrawRectangleRec(closeBtn, Palette::CrimsonRed);
     DrawRectangleLinesEx(closeBtn, 2, Palette::MidnightBlack);
     int xWidth = MeasureText("X", 20);
     DrawText(
         "X",
-        static_cast<int>(closeBtn.x + (closeBtn.width - xWidth) * 0.5),
-        static_cast<int>(closeBtn.y + (closeBtn.height - 20) * 0.5),
+        static_cast<int>(closeBtn.x + (closeBtn.width - xWidth) * 0.5f),
+        static_cast<int>(closeBtn.y + (closeBtn.height - 20) * 0.5f),
         20,
         Palette::OffWhite
     );
 
+    auto rows = buildRows(player, market);
 
-    auto rows = buildRows(player, tab);
-
-    if (rows.empty()) { // Só pode estar vazio na aba Sell de qualquer forma
+    if (rows.empty()) {
         DrawText("Nothing to sell", static_cast<int>(panel.x + 24), static_cast<int>(panel.y + 80), 18, Palette::OffWhite);
     }
 
-    for(int i = 0; i < static_cast<int>(rows.size()); i++){
+    for (int i = 0; i < static_cast<int>(rows.size()); i++) {
         const RowEntry& entry = rows[i];
         const ItemDef& def    = GameDatabase::getItemDef(entry.type);
         Rectangle row         = getRowRect(i);
-
 
         DrawRectangleRec(row, Palette::WarmYellow);
         DrawRectangleLinesEx(row, 2, Palette::DarkStale);
 
         Rectangle iconRect{ row.x + 8, row.y + 8, row.height - 16, row.height - 16 };
-        if(const Texture2D* tex = assets.getItemTexture(entry.type)){
+        if (const Texture2D* tex = assets.getItemTexture(entry.type)) {
             RenderUtils::drawTextureInRect(*tex, iconRect);
         }
-
 
         int textX = static_cast<int>(iconRect.x + iconRect.width + 12);
         DrawText(def.name.c_str(), textX, static_cast<int>(row.y + 8), 18, Palette::MidnightBlack);
         DrawText(entry.subtitle.c_str(), textX, static_cast<int>(row.y + 30), 14, Palette::DarkStale);
 
+        // Seta para cima
+        Rectangle upRect = getUpArrowRect(i);
+        DrawRectangleRec(upRect, Palette::DarkStale);
+        DrawRectangleLinesEx(upRect, 1, Palette::MidnightBlack);
+        DrawTriangle(
+            Vector2{ upRect.x + upRect.width * 0.5f, upRect.y + 3.0f },
+            Vector2{ upRect.x + upRect.width * 0.5f - 6.0f, upRect.y + upRect.height - 3.0f },
+            Vector2{ upRect.x + upRect.width * 0.5f + 6.0f, upRect.y + upRect.height - 3.0f },
+            Palette::OffWhite
+        );
 
+        // Texto da quantidade no meio (x1, x10, x100, Max)
+        Rectangle amtRect = getAmountTextRect(i);
+        int amtFontSize   = 14;
+        int amtTextW      = MeasureText(entry.amountLabel.c_str(), amtFontSize);
+        DrawText(
+            entry.amountLabel.c_str(),
+            static_cast<int>(amtRect.x + (amtRect.width - amtTextW) * 0.5f),
+            static_cast<int>(amtRect.y + (amtRect.height - amtFontSize) * 0.5f),
+            amtFontSize,
+            Palette::MidnightBlack
+        );
+
+        // Seta para baixo
+        Rectangle downRect = getDownArrowRect(i);
+        DrawRectangleRec(downRect, Palette::DarkStale);
+        DrawRectangleLinesEx(downRect, 1, Palette::MidnightBlack);
+        DrawTriangle(
+            Vector2{ downRect.x + downRect.width * 0.5f - 6.0f, downRect.y + 3.0f },
+            Vector2{ downRect.x + downRect.width * 0.5f, downRect.y + downRect.height - 3.0f },
+            Vector2{ downRect.x + downRect.width * 0.5f + 6.0f, downRect.y + 3.0f },
+            Palette::OffWhite
+        );
+
+        // Botão Buy / Sell
         Rectangle actionBtn = getActionButtonRect(i);
-        Color btnColor   = entry.canExecute ? Palette::EmeraldGreen : Palette::CrimsonRed;
+        Color btnColor      = entry.canExecute ? Palette::EmeraldGreen : Palette::CrimsonRed;
 
         DrawRectangleRec(actionBtn, btnColor);
         DrawRectangleLinesEx(actionBtn, 2, Palette::MidnightBlack);

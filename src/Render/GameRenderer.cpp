@@ -38,12 +38,24 @@ std::optional<MarketTab> GameRenderer::getMarketTabAt(Vector2 mousePos) const {
     return marketRenderer.getTabAt(mousePos);
 }
 
-std::optional<ItemType> GameRenderer::getMarketActionItemAt(Vector2 mousePos, const Player& player, MarketTab tab) const {
-    return marketRenderer.getActionItemAt(mousePos, player, tab);
+std::optional<MarketArrowHit> GameRenderer::getMarketAmountArrowAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    return marketRenderer.getAmountArrowAt(mousePos, player, market);
+}
+
+std::optional<ItemType> GameRenderer::getMarketActionItemAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    return marketRenderer.getActionItemAt(mousePos, player, market);
 }
 
 
-void GameRenderer::draw(const Farm& farm, const Player& player, UIState uiState) const {
+void GameRenderer::draw(const Farm& farm, const Player& player, const UIState& uiState) const {
     BeginDrawing();
     ClearBackground(Palette::SkyBlue);
 
@@ -51,9 +63,9 @@ void GameRenderer::draw(const Farm& farm, const Player& player, UIState uiState)
     hudRenderer.draw(player, assets);
 
     std::visit(overloaded{
-        [](const NoScreen){},
+        [](const NoScreen&){},
         [&](const MarketScreen& market){
-            marketRenderer.draw(player, assets, market.tab);
+            marketRenderer.draw(player, assets, market);
         },
         [](const MillScreen&){
             // implementar futuramente

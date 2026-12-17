@@ -11,23 +11,32 @@ private:
     Player player;
 
 public:
+    // Criação do objeto
+    // linha, coluna (farm), moedas iniciais
     GameSession(int rows, int cols, int initialCoins);
-    SaveData createSaveData() const;
-    void loadSaveData(const SaveData& data);
 
-    void update(float dt);
-
-    bool tryInteract(int plotIdx);
+    // Interação com a fazenda
     bool tryPlant(int plotIdx);
     bool tryHarvest(int plotIdx);
 
-    void selectSlot(int idx);
-    bool trySellSelected(int amount = 1);
+    // Interação com o mercado
+    bool tryInteract(int plotIdx);
     bool tryBuyItem(ItemType type, int amount = 1);   
     bool trySellItem(ItemType type, int amount = 1); 
 
+    // Seleção de slot
+    void selectSlot(int idx);
+    
+    // Getter de fazenda ou jogador
     const Farm&   getFarm()   const;
     const Player& getPlayer() const;
+
+    // Métodos do save
+    SaveData createSaveData() const;
+    void loadSaveData(const SaveData& data);
+
+    // update
+    void update(float dt);
 };
 
 

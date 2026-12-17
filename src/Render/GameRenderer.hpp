@@ -31,7 +31,8 @@ public:
     bool isAtMarketCloseButton(Vector2 mousePos) const;
     bool isInsideMarketPanel(Vector2 mousePos) const;
     std::optional<MarketTab> getMarketTabAt(Vector2 mousePos) const;
-    std::optional<ItemType> getMarketActionItemAt(Vector2 mousePos, const Player& player, MarketTab tab) const;
-
-    void draw(const Farm& farm, const Player& player, UIState uiState) const;
+    std::optional<MarketArrowHit> getMarketAmountArrowAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    std::optional<ItemType> getMarketActionItemAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    
+    void draw(const Farm& farm, const Player& player, const UIState& uiState) const;
 };
