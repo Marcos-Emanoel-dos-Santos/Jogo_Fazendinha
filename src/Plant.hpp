@@ -1,8 +1,9 @@
 #pragma once
 
 enum class PlantType {
-    CARROT = 0,
-    WHEAT =  1,
+    CARROT  = 0,
+    WHEAT   = 1,
+    PUMPKIN = 2,
 };
 
 enum class GrowthStage {
