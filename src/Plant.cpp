@@ -44,4 +44,8 @@ HarvestResult Plant::calculateHarvest() const {
 PlantType   Plant::getType() const {  return type;  }
 GrowthStage Plant::getStage()  const {  return stage;  }
 float       Plant::getElapsedTime() const {  return elapsedTime;  }
+float       Plant::getTotalTime() const {
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    return def.timeToRipe;
+}
 bool        Plant::isRipe()  const {  return stage == GrowthStage::RIPE;  }

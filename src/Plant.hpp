@@ -42,6 +42,7 @@ public:
     // Estado da planta
     GrowthStage getStage() const;
     float getElapsedTime() const;
+    float getTotalTime()   const;
 
     // update
     void update(float dt);

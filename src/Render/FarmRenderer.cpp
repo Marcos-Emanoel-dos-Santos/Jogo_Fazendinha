@@ -40,6 +40,58 @@ void FarmRenderer::drawSpriteOnPlot(Texture2D texture, Rectangle plotRect, int b
 }
 
 
+void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::optional<Plant>& crop) const {
+    // Método draw() garante que crop nunca virá vazia
+
+    int padding_bottom = 4;
+    float max_length = plotRect.width * 0.8;
+
+    float progress = (crop->getElapsedTime() / crop->getTotalTime());
+    
+
+    float progressBar_width  = static_cast<float>(progress * max_length);
+    float progressBar_height = static_cast<float>(3); // Zero necessidade, mas fica mais bonito
+    float progressBar_X      = static_cast<float>(plotRect.x + (plotRect.width - max_length) * 0.5);
+    float progressBar_Y      = static_cast<float>(plotRect.y + plotRect.height - progressBar_height - padding_bottom);
+
+
+    Rectangle progressBar{
+        progressBar_X,
+        progressBar_Y,
+        progressBar_width,
+        progressBar_height
+    };
+
+    float outline_width  = static_cast<float>(plotRect.width * 0.8);
+    float outline_height = static_cast<float>(3);
+    float outline_X      = static_cast<float>(plotRect.x + (plotRect.width - outline_width) * 0.5);
+    float outline_Y      = static_cast<float>(plotRect.y + plotRect.height - progressBar_height - padding_bottom);
+
+    Rectangle outline{
+        outline_X,
+        outline_Y,
+        outline_width,
+        outline_height
+    };
+
+    DrawRectangleLinesEx(outline, 2, BLACK);
+
+    if(!(progress > 0.2)){
+        DrawRectangleRec(progressBar, Palette::CrimsonRed);
+    }
+    else if(!(progress > 0.66)){
+        DrawRectangleRec(progressBar, Palette::CoralOrange);
+    }
+    else if(!(progress >= 1)){
+        DrawRectangleRec(progressBar, Palette::WarmYellow);
+    }
+    else {
+        DrawRectangleRec(progressBar, Palette::LimeGreen);
+    }
+    
+}
+
+
 std::optional<int> FarmRenderer::getPlotIndexAt(Vector2 mousePos, const Farm& farm) const {
     int totalPlots = farm.getTotalPlots();
 
@@ -76,6 +128,7 @@ void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
         if(!textures) continue;
 
         Rectangle rect = getPlotRect(i, farm);
+
         switch(crop->getStage()){
             case GrowthStage::SEED:
                 drawSpriteOnPlot(textures->seed, rect, emptyPlot.width);
@@ -87,7 +140,8 @@ void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
             drawSpriteOnPlot(textures->ripe, rect, emptyPlot.width);
                 break;
         }
-    }
 
+        drawPlotProgressBar(rect, crop);
+    }
 }
 

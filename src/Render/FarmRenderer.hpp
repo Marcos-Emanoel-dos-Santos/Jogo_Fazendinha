@@ -3,6 +3,7 @@
 #include "raylib.h"
 #include "AssetManager.hpp"
 #include "RenderUtils.hpp"
+#include "../palette.hpp"
 #include "../Farm.hpp"
 #include <optional>
 
@@ -16,6 +17,7 @@ private:
 
     Rectangle getPlotRect(int idx, const Farm& farm) const;
     void drawSpriteOnPlot(Texture2D texture, Rectangle dest, int baseTileWidth) const;
+    void drawPlotProgressBar(const Rectangle& plotRect, const std::optional<Plant>& crop) const;
 
 public:
     FarmRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 0);
