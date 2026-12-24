@@ -5,10 +5,14 @@
 #include "SaveManager.hpp"
 #include "Render/GameRenderer.hpp"
 #include "Render/UIState.hpp"
+#include <vector>
 
 
 int main() {
     ChangeDirectory(GetApplicationDirectory());
+
+    std::vector<int> sequence = {6, 9, 10, 1, 2, 7, 11, 4, 8, 13, 14, 0, 3, 12, 15};
+    int seqIdx = 0;
 
     const int screenWidth = 800;
     const int screenHeight = 450;
@@ -47,6 +51,12 @@ int main() {
             }
             else {
                 uiState = MarketScreen{};
+            }
+        }
+
+        if(IsKeyPressed(KEY_P)){
+            if(session.tryBuyPlot(sequence[seqIdx])){
+                if(seqIdx < static_cast<int>(sequence.size() - 1)) seqIdx++;
             }
         }
 

@@ -26,6 +26,7 @@ struct SaveData {
 
     int rows = 4; int cols = 4;
     std::vector<SavedPlot> plots;
+    std::vector<int> unlockedPlots;
 };
 
 

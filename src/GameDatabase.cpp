@@ -41,7 +41,7 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::CARROT,
             {
                 "Carrot",
-                0, 4,
+                -1, 2,
                 "assets/carrot_item.png",
                 std::nullopt
             }
@@ -59,7 +59,7 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::WHEAT,
             {
                 "Wheat",
-                0, 5,
+                -1, 5,
                 "assets/wheat_item.png",
                 std::nullopt
             }
@@ -77,7 +77,7 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::PUMPKIN,
             {
                 "Pumpkin",
-                0, 60,
+                -1, 60,
                 "assets/pumpkin_item.png",
                 std::nullopt
             }
@@ -101,7 +101,7 @@ std::vector<ItemType> getBuyableItems(){
     std::vector<ItemType> items;
 
     for(const auto& [type, def] : getAllItems()){
-        if(def.buyPrice > 0){
+        if(def.buyPrice >= 0){
             items.push_back(type);
         }
     }
@@ -117,7 +117,7 @@ std::vector<ItemType> getSellableItems(){
     std::vector<ItemType> items;
 
     for(const auto& [type, def] : getAllItems()){
-        if(def.sellPrice > 0){
+        if(def.sellPrice >= 0){
             items.push_back(type);
         }
     }

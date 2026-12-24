@@ -2,6 +2,17 @@
 
 Inventory::Inventory(int size) : slots(size > 0 ? size : 1) {}
 
+
+bool Inventory::isEmpty() const {
+    for(const auto& slot : slots){
+        if(slot.has_value()){
+            return false;
+        }
+    }
+    return true;
+}
+
+
 void Inventory::selectSlot(int idx){
     if(idx >= 0 && idx < static_cast<int>(slots.size())){
         selectedIdx = idx;

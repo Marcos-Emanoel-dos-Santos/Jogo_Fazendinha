@@ -3,12 +3,15 @@
 #include "Player.hpp"
 #include "Farm.hpp"
 #include "SaveManager.hpp"
+#include <optional>
 
 
 class GameSession {
 private:
     Farm farm;
     Player player;
+
+    void ensureNotSoftLocked();
 
 public:
     // Criação do objeto
@@ -18,6 +21,10 @@ public:
     // Interação com a fazenda
     bool tryPlant(int plotIdx);
     bool tryHarvest(int plotIdx);
+
+    int getNextPlotPrice() const;
+    bool tryBuyPlot(int idx);
+
 
     // Interação com o mercado
     bool tryInteract(int plotIdx);

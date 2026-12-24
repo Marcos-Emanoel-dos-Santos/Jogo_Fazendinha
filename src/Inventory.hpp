@@ -16,6 +16,8 @@ public:
     // Quantidade de slots
     explicit Inventory(int size = 10);
 
+    bool isEmpty() const;
+
     // Métodos da hotbar
     void selectSlot(int idx);
     int getSelectedIdx() const;

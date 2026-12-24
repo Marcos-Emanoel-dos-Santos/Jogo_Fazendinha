@@ -4,6 +4,18 @@
 
 GameSession::GameSession(int rows, int cols, int initialCoins)
 : farm(rows, cols), player(initialCoins) {
+    int initial_plot = ((rows - 1) / 2) * (cols + 1);
+    farm.unlockPlot(initial_plot);
+}
+
+
+void GameSession::ensureNotSoftLocked(){
+    int carrotSeedPrice = GameDatabase::getBuyPrice(ItemType::CARROT_SEED);
+
+    if(player.getCoins() >= carrotSeedPrice) return;
+    if(farm.hasAnyCrop()) return;
+    if(!player.getInventory().isEmpty()) return;
+    
     player.addToInventory(ItemType::CARROT_SEED, 1);
 }
 
@@ -14,6 +26,7 @@ SaveData GameSession::createSaveData() const {
 
     const auto& inventory = player.getInventory();
     const auto& slots = inventory.getSlots();
+    data.inventorySize = static_cast<int>(slots.size());
 
     for(int i = 0; i < static_cast<int>(slots.size()); i++){
         if(slots[i].has_value()){
@@ -25,11 +38,15 @@ SaveData GameSession::createSaveData() const {
     data.cols = farm.getCols();
 
     const auto& plots = farm.getPlots();
-    for(int i = 0; i < static_cast<int>(plots.size()); i++){
-        const auto& crop = plots[i].getCrop();
+    for(int idx = 0; idx < static_cast<int>(plots.size()); idx++){
+        if(!plots[idx].has_value()) continue;
+
+        data.unlockedPlots.push_back(idx);
+
+        const auto& crop = plots[idx]->getCrop();
         if(crop.has_value()){
             data.plots.push_back({
-                i,
+                idx,
                 crop->getType(),
                 crop->getStage(),
                 crop->getElapsedTime()
@@ -50,6 +67,9 @@ void GameSession::loadSaveData(const SaveData& data){
     }
 
     farm.reset(data.rows, data.cols);
+    for(int idx : data.unlockedPlots){
+        farm.unlockPlot(idx);
+    }
     for(const auto& plot : data.plots){
         farm.restorePlot(plot.idx, plot.type, plot.stage, plot.elapsedTime);
     }
@@ -59,6 +79,7 @@ void GameSession::loadSaveData(const SaveData& data){
 
 void GameSession::update(float dt){
     farm.update(dt);
+    ensureNotSoftLocked();
 }
 
 
@@ -66,11 +87,13 @@ void GameSession::update(float dt){
 bool GameSession::tryInteract(int plotIdx){
     if(plotIdx < 0 || plotIdx >= farm.getTotalPlots()) return false;
 
-    const PlantingPlot plot = farm.getPlot(plotIdx);
-    if(plot.isEmpty()){
+    const std::optional<PlantingPlot>& plot = farm.getPlot(plotIdx);
+    if(!plot.has_value()) return false;
+
+    if(plot->isEmpty()){
         return tryPlant(plotIdx);
     }
-    if(plot.isRipe()){
+    if(plot->isRipe()){
         return tryHarvest(plotIdx);
     }
 
@@ -108,6 +131,23 @@ bool GameSession::tryHarvest(int plotIdx){
     return true;
 }
 
+
+int GameSession::getNextPlotPrice() const {
+    return 1 * farm.getUnlockedPlotsCount();
+}
+
+bool GameSession::tryBuyPlot(int idx){
+    if(farm.hasPlot(idx)) return false;
+    
+    int price = getNextPlotPrice();
+    if(!player.canAfford(price)) return false;
+    if(!farm.unlockPlot(idx)) return false;
+
+    player.spendCoins(price);
+    return true;
+}
+
+
 void GameSession::selectSlot(int idx){
     player.selectSlot(idx);
 }
@@ -117,7 +157,7 @@ bool GameSession::tryBuyItem(ItemType type, int amount){
     if(amount <= 0) return false;
 
     int itemPrice = GameDatabase::getBuyPrice(type);
-    if(itemPrice <= 0) return false;
+    if(itemPrice < 0) return false;
 
     int totalPrice = itemPrice * amount;
 

@@ -27,6 +27,10 @@ namespace SaveManager {
                      << plot.elapsedTime << "\n";
             }
 
+            for(const auto& idx : data.unlockedPlots){
+                file << "UNLOCKED_PLOT " << idx << "\n";
+            }
+
             file.close();
             if(!file) return false;
 
@@ -74,6 +78,12 @@ namespace SaveManager {
                             static_cast<GrowthStage>(stageInt),
                             elapsed
                         });
+                    }
+                }
+                else if(tag == "UNLOCKED_PLOT"){
+                    int idx;
+                    if(file >> idx){
+                        data.unlockedPlots.push_back(idx);
                     }
                 }
             }

@@ -6,6 +6,7 @@
 #include "../palette.hpp"
 #include "../Farm.hpp"
 #include <optional>
+#include <algorithm>
 
 
 class FarmRenderer {

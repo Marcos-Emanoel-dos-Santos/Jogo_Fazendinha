@@ -46,7 +46,7 @@ void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::opt
     int padding_bottom = 4;
     float max_length = plotRect.width * 0.8;
 
-    float progress = (crop->getElapsedTime() / crop->getTotalTime());
+    float progress = std::min((crop->getElapsedTime() / crop->getTotalTime()), 1.0f);
     
 
     float progressBar_width  = static_cast<float>(progress * max_length);
@@ -74,7 +74,7 @@ void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::opt
         outline_height
     };
 
-    DrawRectangleLinesEx(outline, 2, BLACK);
+    DrawRectangleLinesEx(outline, 3, BLACK);
 
     if(!(progress > 0.2)){
         DrawRectangleRec(progressBar, Palette::CrimsonRed);
@@ -112,7 +112,8 @@ void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
 
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
         Rectangle rect = getPlotRect(i, farm);
-        if(!plots[i].getCrop().has_value()){
+        if(!plots[i].has_value()) continue;
+        if(!plots[i]->getCrop().has_value()){
             RenderUtils::drawTextureInRect(emptyPlot, rect);
         }
         else {
@@ -121,7 +122,8 @@ void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
     }
 
     for(int i = 0; i < static_cast<int>(plots.size()); i++){
-        const auto& crop = plots[i].getCrop();
+        if(!plots[i].has_value()) continue;
+        const auto& crop = plots[i]->getCrop();
         if(!crop.has_value()) continue;
 
         const PlantTextures* textures = assets.getPlantTextures(crop->getType());

@@ -9,15 +9,44 @@ bool Farm::isValidIndex(int idx) const {
 }
 
 
+bool Farm::hasPlot(int idx) const {
+    return isValidIndex(idx) && plots[idx].has_value();
+}
+
+
+bool Farm::unlockPlot(int idx){
+    if(!isValidIndex(idx) || plots[idx].has_value()) return false;
+
+    plots[idx].emplace();
+    return true;
+}
+
+
+int Farm::getUnlockedPlotsCount() const {
+    int count = 0;
+    for(const auto& plot : plots){
+        if(plot.has_value()) count++;
+    }
+    return count;
+}
+
+
 bool Farm::plant(int idx, PlantType type){
-    if(!isValidIndex(idx)) return false;
-    return plots[idx].plant(type);
+    if(!hasPlot(idx)) return false;
+    return plots[idx]->plant(type);
 }
 
 
 std::optional<HarvestResult> Farm::harvest(int idx){
-    if(!isValidIndex(idx)) return std::nullopt;
-    return plots[idx].harvest();
+    if(!hasPlot(idx)) return std::nullopt;
+    return plots[idx]->harvest();
+}
+
+bool Farm::hasAnyCrop(){
+    for(const auto& plot : plots){
+        if(plot.has_value() && !plot->isEmpty()) return true;
+    }
+    return false;
 }
 
 
@@ -26,19 +55,21 @@ int Farm::getCols()       const {  return cols;  }
 int Farm::getTotalPlots() const {  return static_cast<int>(plots.size());  }
 
 
-const std::vector<PlantingPlot>& Farm::getPlots() const {
+const std::vector<std::optional<PlantingPlot>>& Farm::getPlots() const {
     return plots;
 }
 
 
-const PlantingPlot& Farm::getPlot(int idx) const {
+const std::optional<PlantingPlot>& Farm::getPlot(int idx) const {
     return plots[idx];
 }
 
 
 void Farm::restorePlot(int idx, PlantType type, GrowthStage stage, float elapsedTime){
     if(!isValidIndex(idx)) return;
-    plots[idx].restoreCrop(type, stage, elapsedTime);
+    if(!plots[idx].has_value()) plots[idx].emplace();
+
+    plots[idx]->restoreCrop(type, stage, elapsedTime);
 }
 
 
@@ -46,13 +77,13 @@ void Farm::reset(int newRows, int newCols){
     if(newRows <= 0 || newCols <= 0) return;
 
     rows = newRows; cols = newCols;
-    plots.assign(rows * cols, PlantingPlot{});
+    plots.assign(rows * cols, std::nullopt);
 }
 
 
 void Farm::update(float dt){
-    for(PlantingPlot& plot : plots){
-        plot.update(dt);
+    for(auto& plot : plots){
+        if(plot.has_value()) plot->update(dt);
     }
 }
 
