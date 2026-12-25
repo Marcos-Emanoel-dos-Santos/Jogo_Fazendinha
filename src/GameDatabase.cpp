@@ -9,7 +9,8 @@ const std::unordered_map<PlantType, PlantDef>& getAllPlants(){
             PlantType::CARROT,
             {
                 ItemType::CARROT_SEED, ItemType::CARROT,
-                3.6f, 6.0f, {1, 0}, {1, 0}, {0, 1},
+                1.2f, 2.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 1},
                 "", "assets/carrot_cropSprout.png", "assets/carrot_cropRipe.png"
             }
         },
@@ -17,7 +18,8 @@ const std::unordered_map<PlantType, PlantDef>& getAllPlants(){
             PlantType::WHEAT,
             {
                 ItemType::WHEAT_SEED, ItemType::WHEAT,
-                4.2f, 7.0f, {1, 0}, {1, 0}, {0, 3},
+                6.0f, 10.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 4},
                 "assets/wheat_cropSeed.png", "assets/wheat_cropSprout.png", "assets/wheat_cropRipe.png"
             }
         },
@@ -25,8 +27,18 @@ const std::unordered_map<PlantType, PlantDef>& getAllPlants(){
             PlantType::PUMPKIN,
             {
                 ItemType::PUMPKIN_SEED, ItemType::PUMPKIN,
-                12.0f, 20.0f, {1, 0}, {1, 0}, {0, 2},
+                24.0f, 40.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 2},
                 "assets/pumpkin_cropSeed.png", "assets/pumpkin_cropSprout.png", "assets/pumpkin_cropRipe.png"
+            }
+        },
+        {
+            PlantType::APPLE_TREE,
+            {
+                ItemType::APPLE_SEED, ItemType::APPLE,
+                5.0f, 10.0f, 60, 600.0f,
+                {0, 0}, {0, 0}, {0, 0},
+                "", "", ""
             }
         },
     };
@@ -68,7 +80,7 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::WHEAT_SEED,
             {
                 "Wheat seed",
-                8, 8,
+                10, 10,
                 "assets/wheat_itemSeed.png",
                 PlantType::WHEAT
             }
@@ -77,7 +89,7 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::PUMPKIN,
             {
                 "Pumpkin",
-                -1, 60,
+                -1, 90,
                 "assets/pumpkin_item.png",
                 std::nullopt
             }
@@ -86,9 +98,27 @@ const std::unordered_map<ItemType, ItemDef>& getAllItems(){
             ItemType::PUMPKIN_SEED,
             {
                 "Pumpkin seed",
-                75, 75,
+                80, 80,
                 "assets/pumpkin_itemSeed.png",
                 PlantType::PUMPKIN
+            }
+        },
+        {
+            ItemType::APPLE,
+            {
+                "Apple",
+                -1, 605,
+                "",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::APPLE_SEED,
+            {
+                "Apple seed",
+                300, 300,
+                "",
+                PlantType::APPLE_TREE
             }
         },
     };

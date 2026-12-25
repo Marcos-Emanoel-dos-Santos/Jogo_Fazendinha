@@ -29,8 +29,8 @@ public:
     // Plantio e colheita
     bool plant(int idx, PlantType type);
     std::optional<HarvestResult> harvest(int idx);
-    
-    bool hasAnyCrop();
+    std::optional<HarvestResult> uproot(int idx);
+    bool hasAnyCrop() const;
 
 
     // Getters dos plots

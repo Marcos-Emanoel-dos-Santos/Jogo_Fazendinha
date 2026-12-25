@@ -4,6 +4,7 @@
 #include "Farm.hpp"
 #include "SaveManager.hpp"
 #include <optional>
+#include <cstdint>
 
 
 class GameSession {
@@ -21,6 +22,7 @@ public:
     // Interação com a fazenda
     bool tryPlant(int plotIdx);
     bool tryHarvest(int plotIdx);
+    bool tryUproot(int plotIdx);
 
     int getNextPlotPrice() const;
     bool tryBuyPlot(int idx);

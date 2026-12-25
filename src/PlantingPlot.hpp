@@ -18,8 +18,10 @@ public:
 
     // Plantio e colheita
     bool plant(PlantType type);
-    std::optional<HarvestResult> harvest();
     bool isRipe() const;
+    bool canHarvest() const;
+    std::optional<HarvestResult> harvest();
+    std::optional<HarvestResult> uproot();
 
     // Métodos de save
     void restoreCrop(PlantType type, GrowthStage stage, float elapsedTime);

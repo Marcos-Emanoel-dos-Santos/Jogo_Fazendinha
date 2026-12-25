@@ -1,9 +1,13 @@
 #pragma once
 
+#include <algorithm>
+#include <optional>
+
 enum class PlantType {
-    CARROT  = 0,
-    WHEAT   = 1,
-    PUMPKIN = 2,
+    CARROT     = 0,
+    WHEAT      = 1,
+    PUMPKIN    = 2,
+    APPLE_TREE = 3,
 };
 
 enum class GrowthStage {
@@ -32,9 +36,16 @@ public:
     // Tipo da planta, estágio, tempo passado (restaurando save)
     explicit Plant(PlantType type, GrowthStage stage, float elapsedTime);
 
+
     // Plantio e colheita
     bool isRipe() const;
+    bool isPerennial() const;
+    int getReadyFruits() const;
+    bool canHarvest() const;
     HarvestResult calculateHarvest() const;
+    std::optional<HarvestResult> fruitsHarvest();
+    float getProgress() const;
+
 
     // Tipo da planta
     PlantType getType() const;

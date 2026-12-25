@@ -42,7 +42,14 @@ std::optional<HarvestResult> Farm::harvest(int idx){
     return plots[idx]->harvest();
 }
 
-bool Farm::hasAnyCrop(){
+
+std::optional<HarvestResult> Farm::uproot(int idx) {
+    if (!hasPlot(idx)) return std::nullopt;
+    return plots[idx]->uproot();
+}
+
+
+bool Farm::hasAnyCrop() const {
     for(const auto& plot : plots){
         if(plot.has_value() && !plot->isEmpty()) return true;
     }

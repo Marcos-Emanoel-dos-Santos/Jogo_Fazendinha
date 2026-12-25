@@ -46,7 +46,7 @@ void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::opt
     int padding_bottom = 4;
     float max_length = plotRect.width * 0.8;
 
-    float progress = std::min((crop->getElapsedTime() / crop->getTotalTime()), 1.0f);
+    float progress = crop->getProgress();
     
 
     float progressBar_width  = static_cast<float>(progress * max_length);
@@ -89,6 +89,22 @@ void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::opt
         DrawRectangleRec(progressBar, Palette::LimeGreen);
     }
     
+}
+
+
+void FarmRenderer::drawPlotReadyFruitsQty(const Rectangle& plotRect, const std::optional<Plant>& crop) const {
+    if(crop->getReadyFruits() <= 0) return;
+
+
+    const char* readyFruitsQtyText = TextFormat("x%d", crop->getReadyFruits());
+    int fontSize = 10;
+
+    float textWidth = MeasureText(readyFruitsQtyText, fontSize);
+
+    float textX = plotRect.x + plotRect.width - textWidth - 5;
+    float textY = plotRect.y + plotRect.height - fontSize - 5;
+
+    DrawText(readyFruitsQtyText, textX, textY, fontSize, Palette::OffWhite);
 }
 
 
@@ -139,11 +155,12 @@ void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
                 drawSpriteOnPlot(textures->sprout, rect, emptyPlot.width);
                 break;
             case GrowthStage::RIPE:
-            drawSpriteOnPlot(textures->ripe, rect, emptyPlot.width);
+                drawSpriteOnPlot(textures->ripe, rect, emptyPlot.width);
                 break;
         }
 
         drawPlotProgressBar(rect, crop);
+        drawPlotReadyFruitsQty(rect, crop);
     }
 }
 

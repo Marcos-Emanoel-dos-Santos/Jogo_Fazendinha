@@ -6,6 +6,8 @@ GameSession::GameSession(int rows, int cols, int initialCoins)
 : farm(rows, cols), player(initialCoins) {
     int initial_plot = ((rows - 1) / 2) * (cols + 1);
     farm.unlockPlot(initial_plot);
+
+    ensureNotSoftLocked();
 }
 
 
@@ -74,6 +76,14 @@ void GameSession::loadSaveData(const SaveData& data){
         farm.restorePlot(plot.idx, plot.type, plot.stage, plot.elapsedTime);
     }
 
+    if(data.savedAt > 0){
+        std::int64_t nowSeconds         = getCurrentUnixTimestamp();
+        std::int64_t offlineTimeSeconds = nowSeconds - data.savedAt;
+
+        if(offlineTimeSeconds > 0){
+            farm.update(static_cast<float>(offlineTimeSeconds));
+        }
+    }
 }
 
 
@@ -93,7 +103,7 @@ bool GameSession::tryInteract(int plotIdx){
     if(plot->isEmpty()){
         return tryPlant(plotIdx);
     }
-    if(plot->isRipe()){
+    if(plot->canHarvest()){
         return tryHarvest(plotIdx);
     }
 
@@ -128,6 +138,20 @@ bool GameSession::tryHarvest(int plotIdx){
     }
     
 
+    return true;
+}
+
+
+bool GameSession::tryUproot(int plotIdx) {
+    auto uprooted = farm.uproot(plotIdx);
+    if (!uprooted.has_value()) return false;
+
+    if (uprooted->cropResultAmount > 0) {
+        player.addToInventory(GameDatabase::getCropItem(uprooted->type), uprooted->cropResultAmount);
+    }
+    if (uprooted->seedResultAmount > 0) {
+        player.addToInventory(GameDatabase::getSeedItem(uprooted->type), uprooted->seedResultAmount);
+    }
     return true;
 }
 

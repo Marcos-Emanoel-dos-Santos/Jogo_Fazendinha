@@ -31,6 +31,8 @@ namespace SaveManager {
                 file << "UNLOCKED_PLOT " << idx << "\n";
             }
 
+            file << "SAVE_TIMESTAMP " << getCurrentUnixTimestamp() << "\n";
+
             file.close();
             if(!file) return false;
 
@@ -84,6 +86,12 @@ namespace SaveManager {
                     int idx;
                     if(file >> idx){
                         data.unlockedPlots.push_back(idx);
+                    }
+                }
+                else if(tag == "SAVE_TIMESTAMP"){
+                    std::int64_t savedAt;
+                    if(file >> savedAt){
+                        data.savedAt = savedAt;
                     }
                 }
             }

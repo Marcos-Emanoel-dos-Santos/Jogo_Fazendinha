@@ -33,6 +33,8 @@ struct PlantDef {
 
     float       timeToSprout;
     float       timeToRipe;
+    int         maxFruits    = 0;
+    float       timePerFruit = 0.0f;
 
     StageYield  seedYield;
     StageYield  sproutYield;

@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <chrono>
+#include <cstdint>
 #include "Plant.hpp"
 #include "Item.hpp"
 
@@ -27,7 +29,15 @@ struct SaveData {
     int rows = 4; int cols = 4;
     std::vector<SavedPlot> plots;
     std::vector<int> unlockedPlots;
+
+    std::int64_t savedAt = 0;
 };
+
+
+inline std::int64_t getCurrentUnixTimestamp() {
+    using namespace std::chrono;
+    return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
+}
 
 
 namespace SaveManager {

@@ -12,7 +12,6 @@ int main() {
     ChangeDirectory(GetApplicationDirectory());
 
     std::vector<int> sequence = {6, 9, 10, 1, 2, 7, 11, 4, 8, 13, 14, 0, 3, 12, 15};
-    int seqIdx = 0;
 
     const int screenWidth = 800;
     const int screenHeight = 450;
@@ -54,9 +53,12 @@ int main() {
             }
         }
 
-        if(IsKeyPressed(KEY_P)){
-            if(session.tryBuyPlot(sequence[seqIdx])){
-                if(seqIdx < static_cast<int>(sequence.size() - 1)) seqIdx++;
+        if (IsKeyPressed(KEY_P)) {
+            for (int plotIdx : sequence) {
+                if (!session.getFarm().hasPlot(plotIdx)) {
+                    session.tryBuyPlot(plotIdx);
+                    break;
+                }
             }
         }
 
@@ -64,8 +66,6 @@ int main() {
             uiState = NoScreen{};
         }
 
-
-        std::optional<UIState> nextState;
 
         std::visit(overloaded{
             [&](const NoScreen&) {
@@ -84,7 +84,7 @@ int main() {
                     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
                         session.tryInteract(*idx);
                     } else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
-                        session.tryHarvest(*idx);
+                        session.tryUproot(*idx);
                     }
                 }
             },
@@ -113,10 +113,6 @@ int main() {
             [](const MillScreen&) {}
         }, uiState);
 
-        if (nextState) {
-            uiState = *nextState;
-        }
-
 
         session.update(dt);
         renderer.draw(session.getFarm(), session.getPlayer(), uiState);
@@ -124,5 +120,7 @@ int main() {
 
     renderer.unloadAssets();
     CloseWindow();
+
+    SaveManager::save(session.createSaveData(), savePath);
     return 0;
 }

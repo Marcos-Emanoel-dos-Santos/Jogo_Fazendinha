@@ -23,14 +23,32 @@ bool PlantingPlot::plant(PlantType type){
     return true;
 }
 
-std::optional<HarvestResult> PlantingPlot::harvest(){
-    if(isEmpty()) return std::nullopt;
+
+bool PlantingPlot::canHarvest() const {
+    return !isEmpty() && crop->canHarvest();
+}
+
+
+std::optional<HarvestResult> PlantingPlot::harvest() {
+    if (isEmpty() || !crop->canHarvest()) return std::nullopt;
+
+    if (crop->isPerennial()) {
+        return crop->fruitsHarvest(); // mantém a árvore viva no plot
+    }
 
     HarvestResult result = crop->calculateHarvest();
-    
     crop.reset();
     return result;
 }
+
+std::optional<HarvestResult> PlantingPlot::uproot() {
+    if (isEmpty()) return std::nullopt;
+
+    HarvestResult result = crop->calculateHarvest();
+    crop.reset();
+    return result;
+}
+
 
 void PlantingPlot::restoreCrop(PlantType type, GrowthStage stage, float elapsedTime){
     crop.emplace(type, stage, elapsedTime);

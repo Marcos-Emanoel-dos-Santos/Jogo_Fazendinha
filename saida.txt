@@ -1,0 +1,2596 @@
+=== Farm.cpp ===
+#include "Farm.hpp"
+
+Farm::Farm(int rows, int cols)
+    : rows(rows), cols(cols), plots(rows * cols){}
+
+    
+bool Farm::isValidIndex(int idx) const {
+    return idx >= 0 && idx < static_cast<int>(plots.size());
+}
+
+
+bool Farm::hasPlot(int idx) const {
+    return isValidIndex(idx) && plots[idx].has_value();
+}
+
+
+bool Farm::unlockPlot(int idx){
+    if(!isValidIndex(idx) || plots[idx].has_value()) return false;
+
+    plots[idx].emplace();
+    return true;
+}
+
+
+int Farm::getUnlockedPlotsCount() const {
+    int count = 0;
+    for(const auto& plot : plots){
+        if(plot.has_value()) count++;
+    }
+    return count;
+}
+
+
+bool Farm::plant(int idx, PlantType type){
+    if(!hasPlot(idx)) return false;
+    return plots[idx]->plant(type);
+}
+
+
+std::optional<HarvestResult> Farm::harvest(int idx){
+    if(!hasPlot(idx)) return std::nullopt;
+    return plots[idx]->harvest();
+}
+
+
+std::optional<HarvestResult> Farm::uproot(int idx) {
+    if (!hasPlot(idx)) return std::nullopt;
+    return plots[idx]->uproot();
+}
+
+
+bool Farm::hasAnyCrop(){
+    for(const auto& plot : plots){
+        if(plot.has_value() && !plot->isEmpty()) return true;
+    }
+    return false;
+}
+
+
+int Farm::getRows()       const {  return rows;  }
+int Farm::getCols()       const {  return cols;  }
+int Farm::getTotalPlots() const {  return static_cast<int>(plots.size());  }
+
+
+const std::vector<std::optional<PlantingPlot>>& Farm::getPlots() const {
+    return plots;
+}
+
+
+const std::optional<PlantingPlot>& Farm::getPlot(int idx) const {
+    return plots[idx];
+}
+
+
+void Farm::restorePlot(int idx, PlantType type, GrowthStage stage, float elapsedTime){
+    if(!isValidIndex(idx)) return;
+    if(!plots[idx].has_value()) plots[idx].emplace();
+
+    plots[idx]->restoreCrop(type, stage, elapsedTime);
+}
+
+
+void Farm::reset(int newRows, int newCols){
+    if(newRows <= 0 || newCols <= 0) return;
+
+    rows = newRows; cols = newCols;
+    plots.assign(rows * cols, std::nullopt);
+}
+
+
+void Farm::update(float dt){
+    for(auto& plot : plots){
+        if(plot.has_value()) plot->update(dt);
+    }
+}
+
+
+=== Farm.hpp ===
+#pragma once
+
+#include "PlantingPlot.hpp"
+#include <vector>
+#include <optional>
+
+
+class Farm {
+private:
+    int rows;
+    int cols;
+    std::vector<std::optional<PlantingPlot>> plots;
+
+    // Verificação de índice para acesso aos plots
+    bool isValidIndex(int idx) const;
+
+public:
+    // Criação do objeto
+    // Número de linhas e colunas
+    Farm(int rows, int cols);
+
+
+    // Desbloqueio dos plots
+    bool hasPlot(int idx) const;
+    bool unlockPlot(int idx);
+    int getUnlockedPlotsCount() const;
+
+
+    // Plantio e colheita
+    bool plant(int idx, PlantType type);
+    std::optional<HarvestResult> harvest(int idx);
+    std::optional<HarvestResult> uproot(int idx);
+    bool hasAnyCrop();
+
+
+    // Getters dos plots
+    int getRows() const;
+    int getCols() const;
+    int getTotalPlots() const;
+    const std::vector<std::optional<PlantingPlot>>& getPlots() const;
+    const std::optional<PlantingPlot>& getPlot(int idx) const;
+
+
+    // Métodos do save
+    void restorePlot(int idx, PlantType type, GrowthStage stage, float elapsedTime);
+    void reset(int rows, int cols);
+
+    // update
+    void update(float dt);
+};
+
+
+=== GameDatabase.cpp ===
+#include "GameDatabase.hpp"
+
+
+namespace GameDatabase {
+
+const std::unordered_map<PlantType, PlantDef>& getAllPlants(){
+    static const std::unordered_map<PlantType, PlantDef> defs = {
+        {
+            PlantType::CARROT,
+            {
+                ItemType::CARROT_SEED, ItemType::CARROT,
+                1.2f, 2.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 1},
+                "", "assets/carrot_cropSprout.png", "assets/carrot_cropRipe.png"
+            }
+        },
+        {
+            PlantType::WHEAT,
+            {
+                ItemType::WHEAT_SEED, ItemType::WHEAT,
+                6.0f, 10.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 4},
+                "assets/wheat_cropSeed.png", "assets/wheat_cropSprout.png", "assets/wheat_cropRipe.png"
+            }
+        },
+        {
+            PlantType::PUMPKIN,
+            {
+                ItemType::PUMPKIN_SEED, ItemType::PUMPKIN,
+                24.0f, 40.0f, 0, 0.0f,
+                {1, 0}, {1, 0}, {0, 2},
+                "assets/pumpkin_cropSeed.png", "assets/pumpkin_cropSprout.png", "assets/pumpkin_cropRipe.png"
+            }
+        },
+        {
+            PlantType::APPLE_TREE,
+            {
+                ItemType::APPLE_SEED, ItemType::APPLE,
+                1.0f, 2.0f, 10, 1.0f,
+                {0, 0}, {0, 0}, {0, 0},
+                "", "", ""
+            }
+        },
+    };
+
+    return defs;
+}
+
+
+const std::unordered_map<ItemType, ItemDef>& getAllItems(){
+    static const std::unordered_map<ItemType, ItemDef> defs = {
+        {
+            ItemType::CARROT,
+            {
+                "Carrot",
+                -1, 2,
+                "assets/carrot_item.png",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::CARROT_SEED,
+            {
+                "Carrot seed",
+                1, 1,
+                "assets/carrot_itemSeed.png",
+                PlantType::CARROT
+            }
+        },
+        {
+            ItemType::WHEAT,
+            {
+                "Wheat",
+                -1, 5,
+                "assets/wheat_item.png",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::WHEAT_SEED,
+            {
+                "Wheat seed",
+                10, 10,
+                "assets/wheat_itemSeed.png",
+                PlantType::WHEAT
+            }
+        },
+        {
+            ItemType::PUMPKIN,
+            {
+                "Pumpkin",
+                -1, 90,
+                "assets/pumpkin_item.png",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::PUMPKIN_SEED,
+            {
+                "Pumpkin seed",
+                80, 80,
+                "assets/pumpkin_itemSeed.png",
+                PlantType::PUMPKIN
+            }
+        },
+        {
+            ItemType::APPLE,
+            {
+                "Apple",
+                -1, 10,
+                "",
+                std::nullopt
+            }
+        },
+        {
+            ItemType::APPLE_SEED,
+            {
+                "Apple seed",
+                1000, 1000,
+                "",
+                PlantType::APPLE_TREE
+            }
+        },
+    };
+
+    return defs;
+}
+
+
+std::vector<ItemType> getBuyableItems(){
+    std::vector<ItemType> items;
+
+    for(const auto& [type, def] : getAllItems()){
+        if(def.buyPrice >= 0){
+            items.push_back(type);
+        }
+    }
+    std::sort(items.begin(), items.end(), [](ItemType a, ItemType b){
+        return getBuyPrice(a) < getBuyPrice(b);
+    });
+
+    return items;
+}
+
+
+std::vector<ItemType> getSellableItems(){
+    std::vector<ItemType> items;
+
+    for(const auto& [type, def] : getAllItems()){
+        if(def.sellPrice >= 0){
+            items.push_back(type);
+        }
+    }
+    std::sort(items.begin(), items.end(), [](ItemType a, ItemType b){
+        return getSellPrice(a) < getSellPrice(b);
+    });
+
+    return items;
+}
+
+
+std::optional<PlantType> getPlantForSeed(ItemType type){  return getItemDef(type).plantsInto;  }
+const PlantDef& getPlantDef(PlantType type){  return getAllPlants().at(type);  }
+const ItemDef& getItemDef(ItemType type){  return getAllItems().at(type);  }
+
+ItemType getCropItem(PlantType type){  return getPlantDef(type).cropItem;  }
+ItemType getSeedItem(PlantType type){  return getPlantDef(type).seedItem;  }
+
+int getBuyPrice(ItemType type){  return getItemDef(type).buyPrice;  }
+int getSellPrice(ItemType type){  return getItemDef(type).sellPrice;  }
+
+
+}
+
+
+=== GameDatabase.hpp ===
+#pragma once
+
+#include <vector>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <algorithm>
+#include "Item.hpp"
+#include "Plant.hpp"
+
+
+struct StageYield {
+    int seed = 0;
+    int crop = 0;
+};
+
+
+struct ItemDef {
+    std::string name;
+
+    int buyPrice  = 0;
+    int sellPrice = 0;
+
+    std::string texturePath;
+    
+    std::optional<PlantType> plantsInto = std::nullopt;
+};
+
+
+struct PlantDef {
+    ItemType    seedItem;
+    ItemType    cropItem;
+
+    float       timeToSprout;
+    float       timeToRipe;
+    int         maxFruits    = 0;
+    float       timePerFruit = 0.0f;
+
+    StageYield  seedYield;
+    StageYield  sproutYield;
+    StageYield  ripeYield;
+
+    std::string seedTexturePath;
+    std::string sproutTexturePath;
+    std::string ripeTexturePath;
+};
+
+
+
+namespace GameDatabase {
+    // retorna a planta gerada pela semente
+    std::optional<PlantType> getPlantForSeed(ItemType item);
+
+    // Getters de todo o vetor
+    const std::unordered_map<ItemType, ItemDef>& getAllItems();
+    const std::unordered_map<PlantType, PlantDef>& getAllPlants();
+
+    // Getters do que pode ser comprado ou vendido
+    std::vector<ItemType> getBuyableItems();
+    std::vector<ItemType> getSellableItems();
+
+    // Informação dos itens
+    const PlantDef& getPlantDef(PlantType type);
+    const ItemDef& getItemDef(ItemType type);
+
+    // Item a partir de planta/semente
+    ItemType getCropItem(PlantType type);
+    ItemType getSeedItem(PlantType type);
+
+    // Preço de compra ou venda
+    int getBuyPrice(ItemType type);
+    int getSellPrice(ItemType type);
+    
+}
+
+
+=== GameSession.cpp ===
+#include "GameSession.hpp"
+#include "GameDatabase.hpp"
+
+
+GameSession::GameSession(int rows, int cols, int initialCoins)
+: farm(rows, cols), player(initialCoins) {
+    int initial_plot = ((rows - 1) / 2) * (cols + 1);
+    farm.unlockPlot(initial_plot);
+
+    ensureNotSoftLocked();
+}
+
+
+void GameSession::ensureNotSoftLocked(){
+    int carrotSeedPrice = GameDatabase::getBuyPrice(ItemType::CARROT_SEED);
+
+    if(player.getCoins() >= carrotSeedPrice) return;
+    if(farm.hasAnyCrop()) return;
+    if(!player.getInventory().isEmpty()) return;
+    
+    player.addToInventory(ItemType::CARROT_SEED, 1);
+}
+
+
+SaveData GameSession::createSaveData() const {
+    SaveData data;
+    data.coins = player.getCoins();
+
+    const auto& inventory = player.getInventory();
+    const auto& slots = inventory.getSlots();
+    data.inventorySize = static_cast<int>(slots.size());
+
+    for(int i = 0; i < static_cast<int>(slots.size()); i++){
+        if(slots[i].has_value()){
+            data.slots.push_back({i, slots[i]->type, slots[i]->quantity});
+        }
+    }
+
+    data.rows = farm.getRows();
+    data.cols = farm.getCols();
+
+    const auto& plots = farm.getPlots();
+    for(int idx = 0; idx < static_cast<int>(plots.size()); idx++){
+        if(!plots[idx].has_value()) continue;
+
+        data.unlockedPlots.push_back(idx);
+
+        const auto& crop = plots[idx]->getCrop();
+        if(crop.has_value()){
+            data.plots.push_back({
+                idx,
+                crop->getType(),
+                crop->getStage(),
+                crop->getElapsedTime()
+            });
+        }
+    }
+
+    return data;
+}
+
+
+void GameSession::loadSaveData(const SaveData& data){
+    player.setCoins(data.coins);
+    player.resetInventory(data.inventorySize);
+
+    for(const auto& slot : data.slots){
+        player.setInventorySlot(slot.idx, slot.type, slot.quantity);
+    }
+
+    farm.reset(data.rows, data.cols);
+    for(int idx : data.unlockedPlots){
+        farm.unlockPlot(idx);
+    }
+    for(const auto& plot : data.plots){
+        farm.restorePlot(plot.idx, plot.type, plot.stage, plot.elapsedTime);
+    }
+
+    if(data.savedAt > 0){
+        std::int64_t nowSeconds         = getCurrentUnixTimestamp();
+        std::int64_t offlineTimeSeconds = nowSeconds - data.savedAt;
+
+        if(offlineTimeSeconds > 0){
+            farm.update(static_cast<float>(offlineTimeSeconds));
+        }
+    }
+}
+
+
+void GameSession::update(float dt){
+    farm.update(dt);
+    ensureNotSoftLocked();
+}
+
+
+// Regra do botão esquerdo
+bool GameSession::tryInteract(int plotIdx){
+    if(plotIdx < 0 || plotIdx >= farm.getTotalPlots()) return false;
+
+    const std::optional<PlantingPlot>& plot = farm.getPlot(plotIdx);
+    if(!plot.has_value()) return false;
+
+    if(plot->isEmpty()){
+        return tryPlant(plotIdx);
+    }
+    if(plot->isRipe()){
+        return tryHarvest(plotIdx);
+    }
+
+    return false;
+}
+
+
+bool GameSession::tryPlant(int plotIdx){
+    const auto& selected = player.getSelectedItem();
+    if(!selected.has_value()) return false;
+
+    auto plantType = GameDatabase::getPlantForSeed(selected->type);
+    if(!plantType.has_value()) return false;
+
+    if(!farm.plant(plotIdx, *plantType)) return false;
+
+    player.consumeSelected(1);
+    return true;
+}
+
+bool GameSession::tryHarvest(int plotIdx){
+    auto harvested = farm.harvest(plotIdx);
+    if(!harvested.has_value()) return false;
+
+
+    if(harvested->cropResultAmount > 0){
+        player.addToInventory(GameDatabase::getCropItem(harvested->type), harvested->cropResultAmount);
+    }
+
+    if(harvested->seedResultAmount > 0){
+        player.addToInventory(GameDatabase::getSeedItem(harvested->type), harvested->seedResultAmount);
+    }
+    
+
+    return true;
+}
+
+
+int GameSession::getNextPlotPrice() const {
+    return 1 * farm.getUnlockedPlotsCount();
+}
+
+bool GameSession::tryBuyPlot(int idx){
+    if(farm.hasPlot(idx)) return false;
+    
+    int price = getNextPlotPrice();
+    if(!player.canAfford(price)) return false;
+    if(!farm.unlockPlot(idx)) return false;
+
+    player.spendCoins(price);
+    return true;
+}
+
+
+void GameSession::selectSlot(int idx){
+    player.selectSlot(idx);
+}
+
+
+bool GameSession::tryBuyItem(ItemType type, int amount){
+    if(amount <= 0) return false;
+
+    int itemPrice = GameDatabase::getBuyPrice(type);
+    if(itemPrice < 0) return false;
+
+    int totalPrice = itemPrice * amount;
+
+    if(!player.canAfford(totalPrice)) return false;
+
+    if(!player.addToInventory(type, amount)) return false;
+
+    player.spendCoins(totalPrice);
+    return true;
+}
+
+bool GameSession::trySellItem(ItemType type, int amount) {
+    if (amount <= 0) return false;
+
+    int itemPrice = GameDatabase::getSellPrice(type);
+    if (itemPrice <= 0) return false;
+
+    if (!player.removeFromInventory(type, amount)) return false;
+
+    player.earnCoins(itemPrice * amount);
+    return true;
+}
+
+const Farm& GameSession::getFarm() const {
+    return farm;
+}
+
+const Player& GameSession::getPlayer() const {
+    return player;
+}
+
+
+=== GameSession.hpp ===
+#pragma once
+
+#include "Player.hpp"
+#include "Farm.hpp"
+#include "SaveManager.hpp"
+#include <optional>
+#include <cstdint>
+
+
+class GameSession {
+private:
+    Farm farm;
+    Player player;
+
+    void ensureNotSoftLocked();
+
+public:
+    // Criação do objeto
+    // linha, coluna (farm), moedas iniciais
+    GameSession(int rows, int cols, int initialCoins);
+
+    // Interação com a fazenda
+    bool tryPlant(int plotIdx);
+    bool tryHarvest(int plotIdx);
+
+    int getNextPlotPrice() const;
+    bool tryBuyPlot(int idx);
+
+
+    // Interação com o mercado
+    bool tryInteract(int plotIdx);
+    bool tryBuyItem(ItemType type, int amount = 1);   
+    bool trySellItem(ItemType type, int amount = 1); 
+
+    // Seleção de slot
+    void selectSlot(int idx);
+    
+    // Getter de fazenda ou jogador
+    const Farm&   getFarm()   const;
+    const Player& getPlayer() const;
+
+    // Métodos do save
+    SaveData createSaveData() const;
+    void loadSaveData(const SaveData& data);
+
+    // update
+    void update(float dt);
+};
+
+
+
+=== Inventory.cpp ===
+#include "Inventory.hpp"
+
+Inventory::Inventory(int size) : slots(size > 0 ? size : 1) {}
+
+
+bool Inventory::isEmpty() const {
+    for(const auto& slot : slots){
+        if(slot.has_value()){
+            return false;
+        }
+    }
+    return true;
+}
+
+
+void Inventory::selectSlot(int idx){
+    if(idx >= 0 && idx < static_cast<int>(slots.size())){
+        selectedIdx = idx;
+    }
+}
+
+int Inventory::getSelectedIdx() const {
+    return selectedIdx;
+}
+
+int Inventory::getHotbarSize() const { 
+    return hotbarSize;
+}
+
+const std::optional<ItemStack>& Inventory::getSelectedItem() const {
+    return slots[selectedIdx];
+}
+
+const std::vector<std::optional<ItemStack>>& Inventory::getSlots() const {
+    return slots;
+}
+
+
+// Não checa se está cheio (ainda)
+bool Inventory::addItem(ItemType type, int amount){
+    if(amount <= 0) return false;
+
+
+    int empty_space = -1;
+    for(int i = 0; i < static_cast<int>(slots.size()); i++){
+        if(slots[i].has_value() && slots[i]->type == type){
+            slots[i].value().quantity += amount;
+            return true;
+        }
+        else if(!slots[i].has_value() && empty_space == -1) empty_space = i;
+    }
+
+    if(empty_space != -1){
+        slots[empty_space] = ItemStack{type, amount};
+        return true;
+    }
+
+    return false;
+}
+
+bool Inventory::consumeSelected(int amount){
+    if(amount <= 0) return false;
+
+    auto& slot = slots[selectedIdx];
+    if(!slot.has_value() || slot->quantity < amount){
+        return false;
+    }
+
+    slot->quantity -= amount;
+    if(slot->quantity == 0) slot.reset();
+
+    return true;
+}
+
+
+int Inventory::countItem(ItemType type) const {
+    int count = 0;
+
+    for(auto& slot : slots){
+        if(slot.has_value() && type == slot->type){
+            count += slot->quantity;
+        }
+    }
+
+    return count;
+}
+
+
+bool Inventory::removeItem(ItemType type, int amount) {
+    if (amount <= 0 || countItem(type) < amount) return false;
+
+    int remaining = amount;
+    for (auto& slot : slots) {
+        if (!slot.has_value() || slot->type != type) continue;
+
+        if (slot->quantity > remaining) {
+            slot->quantity -= remaining;
+            return true;
+        }
+
+        remaining -= slot->quantity;
+        slot.reset();
+        if (remaining == 0) return true;
+    }
+
+    return true;
+}
+
+
+void Inventory::reset(int newSize){
+    slots.assign(newSize > 0 ? newSize : 1, std::nullopt);
+    selectedIdx = 0;
+}
+
+
+bool Inventory::setSlot(int idx, ItemType type, int qty){
+    if(idx < 0 || idx >= static_cast<int>(slots.size()) || qty <= 0) return false;
+
+    slots[idx] = ItemStack{type, qty};
+    return true;
+}
+
+=== Inventory.hpp ===
+#pragma once
+
+#include <vector>
+#include <optional>
+#include "Item.hpp"
+
+
+class Inventory {
+private:
+    std::vector<std::optional<ItemStack>> slots;
+    int selectedIdx = 0;
+    static constexpr int hotbarSize = 10;
+
+public:
+    // Criação do objeto
+    // Quantidade de slots
+    explicit Inventory(int size = 10);
+
+    bool isEmpty() const;
+
+    // Métodos da hotbar
+    void selectSlot(int idx);
+    int getSelectedIdx() const;
+    int getHotbarSize() const;
+    const std::optional<ItemStack>& getSelectedItem() const;
+
+    // Inventário completo
+    const std::vector<std::optional<ItemStack>>& getSlots() const;
+
+    // Manter item
+    bool addItem(ItemType type, int amount);
+    int countItem(ItemType type) const;
+    bool consumeSelected(int amount = 1);
+    bool removeItem(ItemType type, int amount);
+
+    // Métodos de save
+    void reset(int newSize);
+    bool setSlot(int idx, ItemType type, int qty);
+};
+
+=== Item.hpp ===
+#pragma once
+
+enum class ItemType {
+    CARROT       = 0,
+    CARROT_SEED  = 1,
+    WHEAT        = 2,
+    WHEAT_SEED   = 3,
+    PUMPKIN      = 4,
+    PUMPKIN_SEED = 5,
+    APPLE        = 6,
+    APPLE_SEED   = 7
+};
+
+
+struct ItemStack {
+    ItemType type;
+    int quantity = 1;
+};
+
+=== main.cpp ===
+#include "raylib.h"
+#include "Farm.hpp"
+#include "Player.hpp"
+#include "GameSession.hpp"
+#include "SaveManager.hpp"
+#include "Render/GameRenderer.hpp"
+#include "Render/UIState.hpp"
+#include <vector>
+
+
+int main() {
+    ChangeDirectory(GetApplicationDirectory());
+
+    std::vector<int> sequence = {6, 9, 10, 1, 2, 7, 11, 4, 8, 13, 14, 0, 3, 12, 15};
+    int seqIdx = 0;
+
+    const int screenWidth = 800;
+    const int screenHeight = 450;
+    constexpr const char* savePath = "save.sav";
+
+
+    GameSession session(4, 4, 0);
+    if(auto saved = SaveManager::load(savePath)){
+        session.loadSaveData(*saved);
+    }
+    GameRenderer renderer(screenWidth, screenHeight);
+    UIState uiState = NoScreen{};
+
+
+    //SetConfigFlags(FLAG_FULLSCREEN_MODE);
+    InitWindow(screenWidth, screenHeight, "Fazendinha");
+    SetExitKey(KEY_NULL);
+    SetTargetFPS(60);
+
+    renderer.loadAssets();
+
+    Vector2 mousePos;
+
+    while (!WindowShouldClose()) {
+        mousePos = GetMousePosition();
+        float dt = GetFrameTime();
+
+
+        if(IsKeyPressed(KEY_S)){
+            SaveManager::save(session.createSaveData(), savePath);
+        }
+
+        if(IsKeyPressed(KEY_M)){
+            if(std::holds_alternative<MarketScreen>(uiState)){
+                uiState = NoScreen{};
+            }
+            else {
+                uiState = MarketScreen{};
+            }
+        }
+
+        if(IsKeyPressed(KEY_P)){
+            if(session.tryBuyPlot(sequence[seqIdx])){
+                if(seqIdx < static_cast<int>(sequence.size() - 1)) seqIdx++;
+            }
+        }
+
+        if(IsKeyPressed(KEY_ESCAPE)){
+            uiState = NoScreen{};
+        }
+
+
+        std::optional<UIState> nextState;
+
+        std::visit(overloaded{
+            [&](const NoScreen&) {
+                // ALTERAR CONFORME O NÚMERO DE SLOTS DA HOTBAR
+                for (int i = 0; i < 9; i++) {
+                    if (IsKeyPressed(KEY_ONE + i)) {
+                        session.selectSlot(i);
+                    }
+                }
+                // SÓ EXISTE SE HOTBAR TIVER 10 SLOTS
+                if (IsKeyPressed(KEY_ZERO)) {
+                    session.selectSlot(9);
+                }
+
+                if (auto idx = renderer.getPlotIndexAt(mousePos, session.getFarm())) {
+                    if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                        session.tryInteract(*idx);
+                    } else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) {
+                        session.tryHarvest(*idx);
+                    }
+                }
+            },
+            [&](MarketScreen& market) {
+                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+                    if (renderer.isAtMarketCloseButton(mousePos) || !renderer.isInsideMarketPanel(mousePos)) {
+                        uiState = NoScreen{};
+                        return;
+                    }
+                    if (auto clickedTab = renderer.getMarketTabAt(mousePos)) {
+                        market.tab = *clickedTab;
+                    } else if (auto arrow = renderer.getMarketAmountArrowAt(mousePos, session.getPlayer(), market)) {
+                        market.cycleAmount(arrow->type, arrow->delta);
+                    } else if (auto item = renderer.getMarketActionItemAt(mousePos, session.getPlayer(), market)) {
+                        auto opt = market.getAmountOption(*item);
+                        int qty  = resolveMarketQuantity(session.getPlayer(), market.tab, *item, opt);
+
+                        if (market.tab == MarketTab::BUY) {
+                            session.tryBuyItem(*item, qty);
+                        } else {
+                            session.trySellItem(*item, qty);
+                        }
+                    }
+                }
+            },
+            [](const MillScreen&) {}
+        }, uiState);
+
+        if (nextState) {
+            uiState = *nextState;
+        }
+
+
+        session.update(dt);
+        renderer.draw(session.getFarm(), session.getPlayer(), uiState);
+    }
+
+    renderer.unloadAssets();
+    CloseWindow();
+
+    SaveManager::save(session.createSaveData(), savePath);
+    return 0;
+}
+
+=== palette.hpp ===
+#pragma once
+#include "raylib.h"
+
+
+namespace Palette {
+    // SWEETIE 16 PALETTE
+
+    constexpr Color MidnightBlack = { 26,  28,  44,  255 }; // #1a1c2c
+    constexpr Color DeepPlum      = { 93,  39,  93,  255 }; // #5d275d
+    constexpr Color CrimsonRed    = { 177, 62,  83,  255 }; // #b13e53
+    constexpr Color CoralOrange   = { 239, 125, 87,  255 }; // #ef7d57
+    constexpr Color WarmYellow    = { 255, 205, 117, 255 }; // #ffcd75
+    constexpr Color LimeGreen     = { 187, 240, 112, 255 }; // #a7f070
+    constexpr Color EmeraldGreen  = { 56,  183, 100, 255 }; // #38b764
+    constexpr Color DeepTeal      = { 37,  113, 121, 255 }; // #257179
+    constexpr Color NavyBlue      = { 41,  54,  111, 255 }; // #29366f
+    constexpr Color RoyalBlue     = { 59,  93,  201, 255 }; // #3b5dc9
+    constexpr Color SkyBlue       = { 65,  166, 246, 255 }; // #41a6f6
+    constexpr Color LightCyan     = { 115, 239, 247, 255 }; // #73eff7
+    constexpr Color OffWhite      = { 244, 244, 244, 255 }; // #f4f4f4
+    constexpr Color LightStale    = { 148, 176, 194, 255 }; // #94b0c2
+    constexpr Color StaleGray     = { 86,  108, 134, 255 }; // #566c86
+    constexpr Color DarkStale     = { 51,  60,  87,  255 }; // #333c57
+
+
+    inline const Color All[] = {
+        MidnightBlack, DeepPlum,   CrimsonRed,   CoralOrange,
+        WarmYellow,    LimeGreen,  EmeraldGreen, DeepTeal,
+        NavyBlue,      RoyalBlue,  SkyBlue,      LightCyan,
+        OffWhite,      LightStale, StaleGray,    DarkStale
+    };
+}
+
+=== Plant.cpp ===
+#include "Plant.hpp"
+#include "GameDatabase.hpp"
+
+
+Plant::Plant(PlantType type) : type(type) {}
+Plant::Plant(PlantType type, GrowthStage stage, float elapsedTime)
+: type(type), stage(stage), elapsedTime(elapsedTime) {}
+
+
+void Plant::update(float dt){
+    if(dt <= 0.0f) return;
+    
+
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+
+    if (stage == GrowthStage::RIPE) {
+        if (isPerennial()) {
+            elapsedTime = std::min(elapsedTime + dt, def.maxFruits * def.timePerFruit);
+        }
+        return;
+    }
+
+    elapsedTime += dt;
+
+    if (elapsedTime >= def.timeToSprout) {
+        stage = GrowthStage::SPROUT;
+    }
+    if (elapsedTime >= def.timeToRipe) {
+        stage = GrowthStage::RIPE;
+
+        if (isPerennial()) {
+            float overflow = elapsedTime - def.timeToRipe;
+            elapsedTime = std::min(overflow, def.maxFruits * def.timePerFruit);
+        } else {
+            elapsedTime = def.timeToRipe;
+        }
+    }
+    
+    return;
+}
+
+
+HarvestResult Plant::calculateHarvest() const {
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    
+    switch(stage){
+        case GrowthStage::SEED:
+            return { type, def.seedYield.crop, def.seedYield.seed };     // crop, seed
+
+        case GrowthStage::SPROUT:
+            return { type, def.sproutYield.crop, def.sproutYield.seed }; // crop, seed
+
+        case GrowthStage::RIPE:
+            return { type, def.ripeYield.crop, def.ripeYield.seed };     // crop, seed
+    }
+
+    return { type, 0, 0 };
+}
+
+
+std::optional<HarvestResult> Plant::fruitsHarvest() {
+    int readyFruits = getReadyFruits();
+    if(readyFruits <= 0) return std::nullopt;
+
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    elapsedTime -= readyFruits * def.timePerFruit;
+    if(elapsedTime < 0.0f) elapsedTime = 0.0f;
+
+    return HarvestResult{ type, def.ripeYield.crop, 0 };
+}
+
+
+float Plant::getProgress() const {
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+
+    if (stage != GrowthStage::RIPE) {
+        return (def.timeToRipe > 0.0f) ? std::clamp(elapsedTime / def.timeToRipe, 0.0f, 1.0f) : 1.0f;
+    }
+    if (isPerennial()) {
+        float maxFruitTime = def.maxFruits * def.timePerFruit;
+        return std::clamp(elapsedTime / maxFruitTime, 0.0f, 1.0f);
+    }
+    return 1.0f;
+}
+
+
+bool Plant::isPerennial() const {
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    return def.maxFruits > 0 && def.timePerFruit > 0.0f;
+}
+
+
+int Plant::getReadyFruits() const {
+    if(stage != GrowthStage::RIPE || !isPerennial()) return 0;
+
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    int fruits = static_cast<int>(elapsedTime / def.timePerFruit);
+
+    return std::min(def.maxFruits, fruits);
+}
+
+
+bool Plant::canHarvest() const {
+    if(isPerennial()){
+        return stage == GrowthStage::RIPE && getReadyFruits() > 0;
+    }
+
+    return stage == GrowthStage::RIPE;
+}
+
+
+PlantType   Plant::getType() const {  return type;  }
+GrowthStage Plant::getStage()  const {  return stage;  }
+float       Plant::getElapsedTime() const {  return elapsedTime;  }
+float       Plant::getTotalTime() const {
+    const PlantDef& def = GameDatabase::getPlantDef(type);
+    return def.timeToRipe;
+}
+bool        Plant::isRipe()  const {  return stage == GrowthStage::RIPE;  }
+=== Plant.hpp ===
+#pragma once
+
+#include <algorithm>
+#include <optional>
+
+enum class PlantType {
+    CARROT     = 0,
+    WHEAT      = 1,
+    PUMPKIN    = 2,
+    APPLE_TREE = 3,
+};
+
+enum class GrowthStage {
+    SEED = 0,
+    SPROUT = 1,
+    RIPE = 2
+};
+
+struct HarvestResult {
+    PlantType type;
+    int cropResultAmount = 0;
+    int seedResultAmount = 0;
+};
+
+
+class Plant {
+private:
+    PlantType type;
+    GrowthStage stage = GrowthStage::SEED;
+    float elapsedTime = 0.0f;
+
+public:
+    // Criação do objeto
+    // Tipo da planta
+    explicit Plant(PlantType type);
+    // Tipo da planta, estágio, tempo passado (restaurando save)
+    explicit Plant(PlantType type, GrowthStage stage, float elapsedTime);
+
+
+    // Plantio e colheita
+    bool isRipe() const;
+    bool isPerennial() const;
+    int getReadyFruits() const;
+    bool canHarvest() const;
+    HarvestResult calculateHarvest() const;
+    std::optional<HarvestResult> fruitsHarvest();
+    float getProgress() const;
+
+
+    // Tipo da planta
+    PlantType getType() const;
+
+    // Estado da planta
+    GrowthStage getStage() const;
+    float getElapsedTime() const;
+    float getTotalTime()   const;
+
+    // update
+    void update(float dt);
+};
+=== PlantingPlot.cpp ===
+#include "PlantingPlot.hpp"
+
+
+
+bool PlantingPlot::isEmpty() const {
+    return !crop.has_value();
+}
+
+bool PlantingPlot::isRipe() const {
+    return !isEmpty() && crop->isRipe();
+}
+
+const std::optional<Plant>& PlantingPlot::getCrop() const {
+    return crop;
+}
+
+
+
+bool PlantingPlot::plant(PlantType type){
+    if(!isEmpty()) return false;
+
+    crop.emplace(type);
+    return true;
+}
+
+
+bool PlantingPlot::canHarvest() const {
+    return !isEmpty() && crop->canHarvest();
+}
+
+
+std::optional<HarvestResult> PlantingPlot::harvest() {
+    if (isEmpty() || !crop->canHarvest()) return std::nullopt;
+
+    if (crop->isPerennial()) {
+        return crop->fruitsHarvest(); // mantém a árvore viva no plot
+    }
+
+    HarvestResult result = crop->calculateHarvest();
+    crop.reset();
+    return result;
+}
+
+std::optional<HarvestResult> PlantingPlot::uproot() {
+    if (isEmpty()) return std::nullopt;
+
+    HarvestResult result = crop->calculateHarvest();
+    crop.reset();
+    return result;
+}
+
+
+void PlantingPlot::restoreCrop(PlantType type, GrowthStage stage, float elapsedTime){
+    crop.emplace(type, stage, elapsedTime);
+}
+
+void PlantingPlot::update(float dt){
+    if(crop.has_value()) crop->update(dt);
+}
+
+=== PlantingPlot.hpp ===
+#pragma once
+
+#include "Plant.hpp"
+#include <optional>
+
+
+class PlantingPlot {
+private:
+    std::optional<Plant> crop;
+
+public:
+    // Criação do objeto
+    PlantingPlot() = default;
+
+    // Estado do plot
+    bool isEmpty() const;
+    const std::optional<Plant>& getCrop() const;
+
+    // Plantio e colheita
+    bool plant(PlantType type);
+    bool isRipe() const;
+    bool canHarvest() const;
+    std::optional<HarvestResult> harvest();
+    std::optional<HarvestResult> uproot();
+
+    // Métodos de save
+    void restoreCrop(PlantType type, GrowthStage stage, float elapsedTime);
+
+    // update
+    void update(float dt);
+};
+
+=== Player.cpp ===
+#include "Player.hpp"
+
+
+Player::Player(int initialCoins) : coins(initialCoins > 0 ? initialCoins : 0) {}
+
+
+
+int  Player::getCoins() const {  return coins;  }
+
+void Player::setCoins(int quantity){
+    coins = quantity > 0 ? quantity : 0;
+}
+
+void Player::earnCoins(int quantity){
+    if(quantity > 0) coins += quantity;
+}
+
+
+bool Player::canAfford(int quantity) const {
+    return quantity >= 0 && coins >= quantity;
+}
+
+bool Player::spendCoins(int quantity) {
+    if(!canAfford(quantity)) return false;
+
+    coins -= quantity;
+    return true;
+}
+
+bool Player::addToInventory(ItemType type, int amount){
+    return inventory.addItem(type, amount);
+}
+
+bool Player::consumeSelected(int amount){
+    return inventory.consumeSelected(amount);
+}
+
+bool Player::removeFromInventory(ItemType type, int amount) {
+    return inventory.removeItem(type, amount);
+}
+
+void Player::selectSlot(int idx){
+    inventory.selectSlot(idx);
+}
+
+const std::optional<ItemStack>& Player::getSelectedItem() const {
+    return inventory.getSelectedItem();
+}
+
+void Player::resetInventory(int size){
+    inventory.reset(size);
+}
+
+bool Player::setInventorySlot(int idx, ItemType type, int quantity){
+    return inventory.setSlot(idx, type, quantity);
+}
+
+const Inventory& Player::getInventory() const {
+    return inventory;
+}
+=== Player.hpp ===
+#pragma once
+
+#include "Inventory.hpp"
+
+class Player {
+private:
+    int coins = 0;
+    Inventory inventory;
+
+public:
+    // Criação do objeto
+    // moedas iniciais
+    explicit Player(int initialCoins = 0);
+
+    // ECONOMIA
+    void earnCoins(int quantity);
+    bool spendCoins(int quantity);
+    bool canAfford(int quantity) const;
+    int  getCoins() const;
+
+    // Métodos de save
+    void setCoins(int quantity);
+
+    // INVENTÁRIO
+    // Manter inventário
+    bool addToInventory(ItemType type, int amount);
+    const Inventory& getInventory() const;
+    bool consumeSelected(int amount = 1);
+    bool removeFromInventory(ItemType type, int amount);
+
+    // Hotbar
+    void selectSlot(int idx);
+    const std::optional<ItemStack>& getSelectedItem() const; // Está repetido aqui porque GameSession sempre o acessa 
+
+    // Métodos de save
+    void resetInventory(int size);
+    bool setInventorySlot(int idx, ItemType type, int quantity);
+};
+
+=== Render/AssetManager.cpp ===
+#include "AssetManager.hpp"
+
+
+static Texture2D loadPixelTexture(const std::string path){
+    if(path.empty()) return Texture2D{};
+
+    Texture2D tex = LoadTexture(path.c_str());
+    if(tex.id != 0){
+        SetTextureFilter(tex, TEXTURE_FILTER_POINT);
+    }
+
+    return tex;
+}
+
+
+void unloadIfValid(Texture2D& tex){
+    if(tex.id != 0){
+        UnloadTexture(tex);
+        tex = Texture2D{};
+    }
+}
+
+
+void AssetManager::load(){
+    texEmptyPlot = loadPixelTexture("assets/EmptyPlot.png");
+    texPlantedPlot = loadPixelTexture("assets/plantedPlantingPlot.png");
+
+    for(const auto& [type, def] : GameDatabase::getAllPlants()){
+        plantTextures[type] = {
+            loadPixelTexture(def.seedTexturePath),
+            loadPixelTexture(def.sproutTexturePath),
+            loadPixelTexture(def.ripeTexturePath)
+        };
+    }
+
+    for(const auto& [type, def] : GameDatabase::getAllItems()){
+        itemTextures[type] = loadPixelTexture(def.texturePath);
+    }
+}
+
+
+void AssetManager::unload(){
+    unloadIfValid(texEmptyPlot);
+    unloadIfValid(texPlantedPlot);
+    
+    for(auto& [type, textures] : plantTextures){
+        unloadIfValid(textures.seed);
+        unloadIfValid(textures.sprout);
+        unloadIfValid(textures.ripe);
+    }
+    plantTextures.clear();
+
+    for(auto& [type, texture] : itemTextures){
+        unloadIfValid(texture);
+    }
+    itemTextures.clear();
+}
+
+
+Texture2D AssetManager::getEmptyPlot() const {
+    return texEmptyPlot;
+}
+
+
+Texture2D AssetManager::getPlantedPlot() const {
+    return texPlantedPlot;
+}
+
+
+const PlantTextures* AssetManager::getPlantTextures(PlantType type) const {
+    auto it = plantTextures.find(type);
+    return (it != plantTextures.end()) ? &it->second : nullptr;
+}
+
+
+const Texture2D* AssetManager::getItemTexture(ItemType type) const {
+    auto it = itemTextures.find(type);
+    return (it != itemTextures.end()) ? &it->second : nullptr;
+}
+
+
+=== Render/AssetManager.hpp ===
+#pragma once
+
+#include "raylib.h"
+#include "../Item.hpp"
+#include "../Plant.hpp"
+#include "../GameDatabase.hpp"
+#include <unordered_map>
+
+
+struct PlantTextures {
+    Texture seed{};
+    Texture sprout{};
+    Texture ripe{};
+};
+
+
+class AssetManager {
+private:
+    std::unordered_map<PlantType, PlantTextures> plantTextures;
+    std::unordered_map<ItemType, Texture2D> itemTextures;
+
+    Texture2D texEmptyPlot{};
+    Texture2D texPlantedPlot{};
+
+public:
+    void load();
+    void unload();
+
+    Texture2D getEmptyPlot() const;
+    Texture2D getPlantedPlot() const;
+    const PlantTextures* getPlantTextures(PlantType type) const;
+    const Texture2D* getItemTexture(ItemType type) const;
+};
+
+
+=== Render/FarmRenderer.cpp ===
+#include "FarmRenderer.hpp"
+
+
+FarmRenderer::FarmRenderer(int screenWidth, int screenHeight, int tileSize, int gap)
+: screenWidth(screenWidth), screenHeight(screenHeight), tileSize(tileSize), gap(gap) {}
+
+
+Rectangle FarmRenderer::getPlotRect(int idx, const Farm& farm) const {
+    int rows = farm.getRows();  int cols = farm.getCols();
+
+    int farmWidth = cols * tileSize + (cols - 1) * gap;
+    int farmHeight = rows * tileSize + (rows - 1) * gap;
+    int startX = (screenWidth - farmWidth) / 2;
+    int startY = (screenHeight - farmHeight) / 2;
+
+    int row = idx / cols;  int col = idx % cols;
+
+    float x = static_cast<float>(startX + col * (tileSize + gap));
+    float y = static_cast<float>(startY + row * (tileSize + gap));
+
+    return Rectangle{ x, y, static_cast<float>(tileSize), static_cast<float>(tileSize) };
+}
+
+
+void FarmRenderer::drawSpriteOnPlot(Texture2D texture, Rectangle plotRect, int baseTileWidth) const {
+    if(texture.id == 0 || baseTileWidth <= 0) return;
+
+    float pixelScale = static_cast<float>(tileSize) / static_cast<float>(baseTileWidth);
+    float destWidth = static_cast<float>(texture.width) * pixelScale;
+    float destHeight = static_cast<float>(texture.height) * pixelScale;
+
+    Rectangle dest{
+        plotRect.x + (plotRect.width - destWidth) * 0.5f,
+        plotRect.y + plotRect.height - destHeight,
+        destWidth,
+        destHeight
+    };
+
+    RenderUtils::drawTextureInRect(texture, dest);
+}
+
+
+void FarmRenderer::drawPlotProgressBar(const Rectangle& plotRect, const std::optional<Plant>& crop) const {
+    // Método draw() garante que crop nunca virá vazia
+
+    int padding_bottom = 4;
+    float max_length = plotRect.width * 0.8;
+
+    float progress = std::min((crop->getElapsedTime() / crop->getTotalTime()), 1.0f);
+    
+
+    float progressBar_width  = static_cast<float>(progress * max_length);
+    float progressBar_height = static_cast<float>(3); // Zero necessidade, mas fica mais bonito
+    float progressBar_X      = static_cast<float>(plotRect.x + (plotRect.width - max_length) * 0.5);
+    float progressBar_Y      = static_cast<float>(plotRect.y + plotRect.height - progressBar_height - padding_bottom);
+
+
+    Rectangle progressBar{
+        progressBar_X,
+        progressBar_Y,
+        progressBar_width,
+        progressBar_height
+    };
+
+    float outline_width  = static_cast<float>(plotRect.width * 0.8);
+    float outline_height = static_cast<float>(3);
+    float outline_X      = static_cast<float>(plotRect.x + (plotRect.width - outline_width) * 0.5);
+    float outline_Y      = static_cast<float>(plotRect.y + plotRect.height - progressBar_height - padding_bottom);
+
+    Rectangle outline{
+        outline_X,
+        outline_Y,
+        outline_width,
+        outline_height
+    };
+
+    DrawRectangleLinesEx(outline, 3, BLACK);
+
+    if(!(progress > 0.2)){
+        DrawRectangleRec(progressBar, Palette::CrimsonRed);
+    }
+    else if(!(progress > 0.66)){
+        DrawRectangleRec(progressBar, Palette::CoralOrange);
+    }
+    else if(!(progress >= 1)){
+        DrawRectangleRec(progressBar, Palette::WarmYellow);
+    }
+    else {
+        DrawRectangleRec(progressBar, Palette::LimeGreen);
+    }
+    
+}
+
+
+std::optional<int> FarmRenderer::getPlotIndexAt(Vector2 mousePos, const Farm& farm) const {
+    int totalPlots = farm.getTotalPlots();
+
+    for(int i = 0; i < totalPlots; i++){
+        if(CheckCollisionPointRec(mousePos, getPlotRect(i, farm))){
+            return i;
+        }
+    }
+
+    return std::nullopt;
+}
+
+
+void FarmRenderer::draw(const Farm& farm, const AssetManager& assets) const {
+    const auto& plots = farm.getPlots();
+    Texture2D emptyPlot   = assets.getEmptyPlot();
+    Texture2D plantedPlot = assets.getPlantedPlot();
+
+    for(int i = 0; i < static_cast<int>(plots.size()); i++){
+        Rectangle rect = getPlotRect(i, farm);
+        if(!plots[i].has_value()) continue;
+        if(!plots[i]->getCrop().has_value()){
+            RenderUtils::drawTextureInRect(emptyPlot, rect);
+        }
+        else {
+            RenderUtils::drawTextureInRect(plantedPlot, rect);
+        }
+    }
+
+    for(int i = 0; i < static_cast<int>(plots.size()); i++){
+        if(!plots[i].has_value()) continue;
+        const auto& crop = plots[i]->getCrop();
+        if(!crop.has_value()) continue;
+
+        const PlantTextures* textures = assets.getPlantTextures(crop->getType());
+        if(!textures) continue;
+
+        Rectangle rect = getPlotRect(i, farm);
+
+        switch(crop->getStage()){
+            case GrowthStage::SEED:
+                drawSpriteOnPlot(textures->seed, rect, emptyPlot.width);
+                break;
+            case GrowthStage::SPROUT:
+                drawSpriteOnPlot(textures->sprout, rect, emptyPlot.width);
+                break;
+            case GrowthStage::RIPE:
+            drawSpriteOnPlot(textures->ripe, rect, emptyPlot.width);
+                break;
+        }
+
+        drawPlotProgressBar(rect, crop);
+    }
+}
+
+
+=== Render/FarmRenderer.hpp ===
+#pragma once
+
+#include "raylib.h"
+#include "AssetManager.hpp"
+#include "RenderUtils.hpp"
+#include "../palette.hpp"
+#include "../Farm.hpp"
+#include <optional>
+#include <algorithm>
+
+
+class FarmRenderer {
+private:
+    int screenWidth;
+    int screenHeight;
+    int tileSize;
+    int gap;
+
+    Rectangle getPlotRect(int idx, const Farm& farm) const;
+    void drawSpriteOnPlot(Texture2D texture, Rectangle dest, int baseTileWidth) const;
+    void drawPlotProgressBar(const Rectangle& plotRect, const std::optional<Plant>& crop) const;
+
+public:
+    FarmRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 0);
+
+    std::optional<int> getPlotIndexAt(Vector2 mousePos, const Farm& farm) const;
+    void draw(const Farm& farm, const AssetManager& assets) const;
+};
+
+
+=== Render/GameRenderer.cpp ===
+#include "GameRenderer.hpp"
+
+
+GameRenderer::GameRenderer(int screenWidth, int screenHeight, int tileSize, int gap)
+: farmRenderer(screenWidth, screenHeight, tileSize, gap), hudRenderer(screenWidth, 44, gap),
+marketRenderer(screenWidth, screenHeight) {}
+
+
+void GameRenderer::loadAssets(){
+    assets.load();
+}
+
+void GameRenderer::unloadAssets(){
+    assets.unload();
+}
+
+
+std::optional<int> GameRenderer::getPlotIndexAt(Vector2 mousePos, const Farm& farm) const {
+    return farmRenderer.getPlotIndexAt(mousePos, farm);
+}
+
+
+// Não funciona ainda, mas futuramente vai deixar selecionar slot a partir do mouse
+std::optional<int> GameRenderer::getHotbarSlotAt(Vector2 mousePos, const Player& player) const {
+    return hudRenderer.getHotbarSlotAt(mousePos, player);
+}
+
+
+bool GameRenderer::isAtMarketCloseButton(Vector2 mousePos) const {
+    return marketRenderer.isAtCloseButton(mousePos);
+}
+
+bool GameRenderer::isInsideMarketPanel(Vector2 mousePos) const {
+    return marketRenderer.isInsidePanel(mousePos);
+}
+
+std::optional<MarketTab> GameRenderer::getMarketTabAt(Vector2 mousePos) const {
+    return marketRenderer.getTabAt(mousePos);
+}
+
+std::optional<MarketArrowHit> GameRenderer::getMarketAmountArrowAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    return marketRenderer.getAmountArrowAt(mousePos, player, market);
+}
+
+std::optional<ItemType> GameRenderer::getMarketActionItemAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    return marketRenderer.getActionItemAt(mousePos, player, market);
+}
+
+
+void GameRenderer::draw(const Farm& farm, const Player& player, const UIState& uiState) const {
+    BeginDrawing();
+    ClearBackground(Palette::SkyBlue);
+
+    farmRenderer.draw(farm, assets);
+    hudRenderer.draw(player, assets);
+
+    std::visit(overloaded{
+        [](const NoScreen&){},
+        [&](const MarketScreen& market){
+            marketRenderer.draw(player, assets, market);
+        },
+        [](const MillScreen&){
+            // implementar futuramente
+        }
+    }, uiState);
+
+    EndDrawing();
+}
+
+=== Render/GameRenderer.hpp ===
+#pragma once
+
+#include "raylib.h"
+#include "AssetManager.hpp"
+#include "FarmRenderer.hpp"
+#include "HudRenderer.hpp"
+#include "MarketRenderer.hpp"
+#include "UIState.hpp"
+#include "RenderUtils.hpp"
+#include "../palette.hpp"
+#include <optional>
+
+
+class GameRenderer {
+private:
+    AssetManager assets;
+    FarmRenderer farmRenderer;
+    HudRenderer hudRenderer;
+    MarketRenderer marketRenderer;
+
+public:
+    GameRenderer(int screenWidth, int screenHeight, int tileSize = 64, int gap = 0);
+
+    void loadAssets();
+    void unloadAssets();
+
+    std::optional<int> getPlotIndexAt(Vector2 mousePos, const Farm& farm) const;
+    std::optional<int> getHotbarSlotAt(Vector2 mousePos, const Player& player) const;
+
+
+    bool isAtMarketCloseButton(Vector2 mousePos) const;
+    bool isInsideMarketPanel(Vector2 mousePos) const;
+    std::optional<MarketTab> getMarketTabAt(Vector2 mousePos) const;
+    std::optional<MarketArrowHit> getMarketAmountArrowAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    std::optional<ItemType> getMarketActionItemAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    
+    void draw(const Farm& farm, const Player& player, const UIState& uiState) const;
+};
+
+=== Render/HudRenderer.cpp ===
+#include "HudRenderer.hpp"
+
+
+
+HudRenderer::HudRenderer(int screenWidth, int slotSize, int gap)
+: screenWidth(screenWidth), slotSize(slotSize), gap(gap) {}
+
+
+Rectangle HudRenderer::getHotbarSlotRect(int idx, const Player& player) const {
+    int cols = player.getInventory().getHotbarSize();
+
+    int startX = 8;
+    int startY = 8;
+    int col = idx % cols;
+
+    float x = static_cast<float>(startX + col * (slotSize + gap));
+    float y = static_cast<float>(startY);
+
+    return Rectangle{ x, y, static_cast<float>(slotSize), static_cast<float>(slotSize) };
+}
+
+
+void HudRenderer::drawCoins(const Player& player) const {
+    const char* qtyCoinsText = TextFormat("Coins: %d", player.getCoins());
+
+    int fontSize = 20;
+    int coinTextWidth = MeasureText(qtyCoinsText, fontSize);
+
+    float coinTextX = static_cast<float>(screenWidth - coinTextWidth - 5);
+    float coinTextY = static_cast<float>(5);
+
+    DrawText(qtyCoinsText, coinTextX, coinTextY, fontSize, Palette::OffWhite);
+}
+
+
+void HudRenderer::drawHotbar(const Player& player, const AssetManager& assets) const {
+    const auto& inventory      = player.getInventory();
+    const auto& inventorySlots = inventory.getSlots();
+    int         selectedSlot   = inventory.getSelectedIdx();
+    int         hotbarCount    = std::min(inventory.getHotbarSize(), static_cast<int>(inventorySlots.size()));
+
+    for(int i = 0; i < hotbarCount; i++){
+        Rectangle slotRect = getHotbarSlotRect(i, player);
+        bool has_item      = inventorySlots[i].has_value();
+        
+        Color bgColor = has_item ? Palette::StaleGray : Palette::LightStale;
+        DrawRectangleRec(slotRect, bgColor);
+
+        if(has_item){
+            Rectangle iconRect{
+                slotRect.x + 4,
+                slotRect.y + 4,
+                slotRect.width - 8,
+                slotRect.height - 8
+            };
+
+            if(const Texture2D* tex = assets.getItemTexture(inventorySlots[i]->type)){
+                RenderUtils::drawTextureInRect(*tex, iconRect);
+            }
+
+            const char* qtyItemText = TextFormat("x%d", inventorySlots[i]->quantity);
+            int fontSize = 10;
+            int itemTextWidth = MeasureText(qtyItemText, fontSize);
+
+            int itemTextX = static_cast<int>(slotRect.x + slotRect.width) - itemTextWidth - 5;
+            int itemTextY = static_cast<int>(slotRect.y + slotRect.height) - fontSize - 4;
+
+            DrawText(qtyItemText, itemTextX + 1, itemTextY + 1, fontSize, Palette::MidnightBlack);
+            DrawText(qtyItemText, itemTextX, itemTextY, fontSize, Palette::OffWhite);
+        }
+
+        Color slotLine = (selectedSlot == i) ? Palette::MidnightBlack : Palette::OffWhite;
+        DrawRectangleLinesEx(getHotbarSlotRect(i, player), 3, slotLine);
+    }
+}
+
+
+std::optional<int> HudRenderer::getHotbarSlotAt(Vector2 mousePos, const Player& player) const {
+    const auto& inventory = player.getInventory();
+    int hotbarCount = std::min(inventory.getHotbarSize(), static_cast<int>(inventory.getSlots().size()));
+
+    for(int i = 0; i < hotbarCount; i++){
+        if(CheckCollisionPointRec(mousePos, getHotbarSlotRect(i, player))){
+            return i;
+        }
+    }
+
+    return std::nullopt;
+}
+
+void HudRenderer::draw(const Player& player, const AssetManager& assets) const {
+    drawCoins(player);
+    drawHotbar(player, assets);
+}
+
+
+=== Render/HudRenderer.hpp ===
+#pragma once
+
+#include "raylib.h"
+#include "AssetManager.hpp"
+#include "RenderUtils.hpp"
+#include "../Player.hpp"
+#include "../palette.hpp"
+
+
+class HudRenderer {
+private:
+    int screenWidth;
+    // int screenHeight; NÃO USADO
+    int slotSize;
+    int gap;
+
+    Rectangle getHotbarSlotRect(int idx, const Player& player) const;
+    void drawCoins(const Player& player) const;
+    void drawHotbar(const Player& player, const AssetManager& assets) const;
+
+public:
+    HudRenderer(int screenWidth, int slotSize = 44, int gap = 0);
+
+    std::optional<int> getHotbarSlotAt(Vector2 mousePos, const Player& player) const;
+    void draw(const Player& player, const AssetManager& assets) const;
+};
+
+
+=== Render/MarketRenderer.cpp ===
+#include "MarketRenderer.hpp"
+
+MarketRenderer::MarketRenderer(int screenWidth, int screenHeight)
+: screenWidth(screenWidth), screenHeight(screenHeight) {}
+
+
+Rectangle MarketRenderer::getPanelRect() const {
+    float panelWidth  = static_cast<float>(screenWidth * 0.8f);
+    float panelHeight = static_cast<float>(screenHeight * 0.8f);
+
+    float x = static_cast<float>(screenWidth - panelWidth) * 0.5f;
+    float y = static_cast<float>(screenHeight - panelHeight) * 0.5f;
+
+    return Rectangle{x, y, panelWidth, panelHeight};
+}
+
+
+Rectangle MarketRenderer::getCloseButtonRect() const {
+    Rectangle panel = getPanelRect();
+
+    float buttonWidth = 64.0f;
+    float buttonHeight = 64.0f;
+
+    float x = panel.x + panel.width - buttonWidth - 8.0f;
+    float y = panel.y - 8.0f;
+
+    return Rectangle{x, y, buttonWidth, buttonHeight};
+}
+
+
+
+Rectangle MarketRenderer::getTabRect(MarketTab tab) const {
+    Rectangle panel = getPanelRect();
+
+    float tabWidth  = 84.0f;
+    float tabHeight = 32.0f;
+    float gap       = 8.0f;
+    float startX    = panel.x + 130.0f;
+    float y         = panel.y + 12.0f;
+
+    int idx = (tab == MarketTab::BUY) ? 0 : 1;
+
+    return Rectangle{
+        startX + idx * (tabWidth + gap),
+        y,
+        tabWidth,
+        tabHeight
+    };
+}
+
+std::optional<MarketTab> MarketRenderer::getTabAt(Vector2 mousePos) const {
+    if (CheckCollisionPointRec(mousePos, getTabRect(MarketTab::BUY))) {
+        return MarketTab::BUY;
+    }
+    if (CheckCollisionPointRec(mousePos, getTabRect(MarketTab::SELL))) {
+        return MarketTab::SELL;
+    }
+    return std::nullopt;
+}
+
+
+
+Rectangle MarketRenderer::getRowRect(int rowIdx) const {
+    Rectangle panel = getPanelRect();
+
+    float paddingX  = 20.0f;
+    float headerH   = 60.0f;
+    float rowHeight = 60.0f;
+    float rowGap    = 8.0f;
+
+    return Rectangle{
+        panel.x + paddingX,
+        panel.y + headerH + rowIdx * (rowHeight + rowGap),
+        panel.width - paddingX * 2.0f,
+        rowHeight
+    };
+}
+
+Rectangle MarketRenderer::getActionButtonRect(int rowIdx) const {
+    Rectangle row = getRowRect(rowIdx);
+
+    float btnWidth = 90.0f;
+    float btnHeight = 36.0f;
+    float margin = 10.0f;
+
+    return Rectangle{
+        row.x + row.width - btnWidth - margin,
+        row.y + (row.height -  btnHeight) * 0.5f,
+        btnWidth,
+        btnHeight
+    };
+}
+
+
+Rectangle MarketRenderer::getUpArrowRect(int rowIdx) const {
+    Rectangle row       = getRowRect(rowIdx);
+    Rectangle actionBtn = getActionButtonRect(rowIdx);
+
+    float selectorWidth = 52.0f;
+    float gap           = 10.0f;
+    float arrowHeight   = 16.0f;
+
+    return Rectangle{
+        actionBtn.x - selectorWidth - gap,
+        row.y + 4.0f,
+        selectorWidth,
+        arrowHeight
+    };
+}
+
+
+Rectangle MarketRenderer::getAmountTextRect(int rowIdx) const {
+    Rectangle upArrow = getUpArrowRect(rowIdx);
+
+    return Rectangle{
+        upArrow.x,
+        upArrow.y + upArrow.height,
+        upArrow.width,
+        20.0f
+    };
+}
+
+
+Rectangle MarketRenderer::getDownArrowRect(int rowIdx) const {
+    Rectangle textRect = getAmountTextRect(rowIdx);
+
+    return Rectangle{
+        textRect.x,
+        textRect.y + textRect.height,
+        textRect.width,
+        16.0f
+    };
+}
+
+
+bool MarketRenderer::isAtCloseButton(Vector2 mousePos) const {
+    return CheckCollisionPointRec(mousePos, getCloseButtonRect());
+}
+bool MarketRenderer::isInsidePanel(Vector2 mousePos) const {
+    return CheckCollisionPointRec(mousePos, getPanelRect());
+}
+
+
+std::optional<MarketArrowHit> MarketRenderer::getAmountArrowAt(
+    Vector2 mousePos,
+    const Player& player,
+    const MarketScreen& market
+) const {
+    auto rows = buildRows(player, market);
+
+    for (int i = 0; i < static_cast<int>(rows.size()); i++) {
+        if (CheckCollisionPointRec(mousePos, getUpArrowRect(i))) {
+            return MarketArrowHit{rows[i].type, +1};
+        }
+        if (CheckCollisionPointRec(mousePos, getDownArrowRect(i))) {
+            return MarketArrowHit{rows[i].type, -1};
+        }
+    }
+
+    return std::nullopt;
+}
+
+
+std::optional<ItemType> MarketRenderer::getActionItemAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const {
+    auto rows = buildRows(player, market);
+
+    for(int i = 0; i < static_cast<int>(rows.size()); i++){
+        if(CheckCollisionPointRec(mousePos, getActionButtonRect(i))){
+            return rows[i].type;
+        }
+    }
+
+    return std::nullopt;
+}
+
+
+std::vector<MarketRenderer::RowEntry> MarketRenderer::buildRows(
+    const Player& player,
+    const MarketScreen& market
+) const {
+    std::vector<RowEntry> rows;
+
+    switch (market.tab) {
+        case MarketTab::BUY:
+            for (ItemType type : GameDatabase::getBuyableItems()) {
+                const ItemDef& def     = GameDatabase::getItemDef(type);
+                MarketAmountOption opt = market.getAmountOption(type);
+                int qty                = resolveMarketQuantity(player, MarketTab::BUY, type, opt);
+
+                std::string subtitle = (opt == MarketAmountOption::MAX)
+                    ? TextFormat("%d coins (x%d)", def.buyPrice * qty, qty)
+                    : TextFormat("%d coins", def.buyPrice * qty);
+
+                bool canBuy = (qty > 0) && player.canAfford(def.buyPrice * qty);
+
+                rows.push_back({
+                    type,
+                    subtitle,
+                    marketAmountLabel(opt),
+                    "Buy",
+                    canBuy
+                });
+            }
+            break;
+
+        case MarketTab::SELL:
+            for (ItemType type : GameDatabase::getSellableItems()) {
+                int owned = player.getInventory().countItem(type);
+                if (owned == 0) continue;
+
+                const ItemDef& def     = GameDatabase::getItemDef(type);
+                MarketAmountOption opt = market.getAmountOption(type);
+                int qty                = resolveMarketQuantity(player, MarketTab::SELL, type, opt);
+
+                std::string subtitle = TextFormat("%d coins (have %d)", def.sellPrice * qty, owned);
+                bool canSell = (qty > 0) && (owned >= qty);
+
+                rows.push_back({
+                    type,
+                    subtitle,
+                    marketAmountLabel(opt),
+                    "Sell",
+                    canSell
+                });
+            }
+            break;
+    }
+
+    return rows;
+}
+
+
+void MarketRenderer::draw(const Player& player, const AssetManager& assets, const MarketScreen& market) const {
+    DrawRectangle(0, 0, screenWidth, screenHeight, Color{0, 0, 0, 140});
+
+    Rectangle panel = getPanelRect();
+    DrawRectangleRec(panel, Palette::StaleGray);
+    DrawRectangleLinesEx(panel, 3, Palette::MidnightBlack);
+
+    DrawText("Market", static_cast<int>(panel.x + 20), static_cast<int>(panel.y + 16), 24, Palette::OffWhite);
+
+    auto drawTab = [&](MarketTab targetTab, const char* label) {
+        Rectangle tabRect = getTabRect(targetTab);
+        Color bg = (market.tab == targetTab) ? Palette::WarmYellow : Palette::DarkStale;
+        Color fg = (market.tab == targetTab) ? Palette::MidnightBlack : Palette::OffWhite;
+
+        DrawRectangleRec(tabRect, bg);
+        DrawRectangleLinesEx(tabRect, 2, Palette::MidnightBlack);
+
+        int textW = MeasureText(label, 16);
+        DrawText(
+            label,
+            static_cast<int>(tabRect.x + (tabRect.width - textW) * 0.5f),
+            static_cast<int>(tabRect.y + (tabRect.height - 16) * 0.5f),
+            16,
+            fg
+        );
+    };
+    drawTab(MarketTab::BUY,  "Buy");
+    drawTab(MarketTab::SELL, "Sell");
+
+    Rectangle closeBtn = getCloseButtonRect();
+    DrawRectangleRec(closeBtn, Palette::CrimsonRed);
+    DrawRectangleLinesEx(closeBtn, 2, Palette::MidnightBlack);
+    int xWidth = MeasureText("X", 20);
+    DrawText(
+        "X",
+        static_cast<int>(closeBtn.x + (closeBtn.width - xWidth) * 0.5f),
+        static_cast<int>(closeBtn.y + (closeBtn.height - 20) * 0.5f),
+        20,
+        Palette::OffWhite
+    );
+
+    auto rows = buildRows(player, market);
+
+    if (rows.empty()) {
+        DrawText("Nothing to sell", static_cast<int>(panel.x + 24), static_cast<int>(panel.y + 80), 18, Palette::OffWhite);
+    }
+
+    for (int i = 0; i < static_cast<int>(rows.size()); i++) {
+        const RowEntry& entry = rows[i];
+        const ItemDef& def    = GameDatabase::getItemDef(entry.type);
+        Rectangle row         = getRowRect(i);
+
+        DrawRectangleRec(row, Palette::WarmYellow);
+        DrawRectangleLinesEx(row, 2, Palette::DarkStale);
+
+        Rectangle iconRect{ row.x + 8, row.y + 8, row.height - 16, row.height - 16 };
+        if (const Texture2D* tex = assets.getItemTexture(entry.type)) {
+            RenderUtils::drawTextureInRect(*tex, iconRect);
+        }
+
+        int textX = static_cast<int>(iconRect.x + iconRect.width + 12);
+        DrawText(def.name.c_str(), textX, static_cast<int>(row.y + 8), 18, Palette::MidnightBlack);
+        DrawText(entry.subtitle.c_str(), textX, static_cast<int>(row.y + 30), 14, Palette::DarkStale);
+
+        // Seta para cima
+        Rectangle upRect = getUpArrowRect(i);
+        DrawRectangleRec(upRect, Palette::DarkStale);
+        DrawRectangleLinesEx(upRect, 1, Palette::MidnightBlack);
+        DrawTriangle(
+            Vector2{ upRect.x + upRect.width * 0.5f, upRect.y + 3.0f },
+            Vector2{ upRect.x + upRect.width * 0.5f - 6.0f, upRect.y + upRect.height - 3.0f },
+            Vector2{ upRect.x + upRect.width * 0.5f + 6.0f, upRect.y + upRect.height - 3.0f },
+            Palette::OffWhite
+        );
+
+        // Texto da quantidade no meio (x1, x10, x100, Max)
+        Rectangle amtRect = getAmountTextRect(i);
+        int amtFontSize   = 14;
+        int amtTextW      = MeasureText(entry.amountLabel.c_str(), amtFontSize);
+        DrawText(
+            entry.amountLabel.c_str(),
+            static_cast<int>(amtRect.x + (amtRect.width - amtTextW) * 0.5f),
+            static_cast<int>(amtRect.y + (amtRect.height - amtFontSize) * 0.5f),
+            amtFontSize,
+            Palette::MidnightBlack
+        );
+
+        // Seta para baixo
+        Rectangle downRect = getDownArrowRect(i);
+        DrawRectangleRec(downRect, Palette::DarkStale);
+        DrawRectangleLinesEx(downRect, 1, Palette::MidnightBlack);
+        DrawTriangle(
+            Vector2{ downRect.x + downRect.width * 0.5f - 6.0f, downRect.y + 3.0f },
+            Vector2{ downRect.x + downRect.width * 0.5f, downRect.y + downRect.height - 3.0f },
+            Vector2{ downRect.x + downRect.width * 0.5f + 6.0f, downRect.y + 3.0f },
+            Palette::OffWhite
+        );
+
+        // Botão Buy / Sell
+        Rectangle actionBtn = getActionButtonRect(i);
+        Color btnColor      = entry.canExecute ? Palette::EmeraldGreen : Palette::CrimsonRed;
+
+        DrawRectangleRec(actionBtn, btnColor);
+        DrawRectangleLinesEx(actionBtn, 2, Palette::MidnightBlack);
+
+        int btnTextW = MeasureText(entry.buttonText, 16);
+        DrawText(
+            entry.buttonText,
+            static_cast<int>(actionBtn.x + (actionBtn.width - btnTextW) * 0.5f),
+            static_cast<int>(actionBtn.y + (actionBtn.height - 16) * 0.5f),
+            16,
+            Palette::OffWhite
+        );
+    }
+}
+
+
+=== Render/MarketRenderer.hpp ===
+#pragma once
+
+#include "raylib.h"
+#include "AssetManager.hpp"
+#include "RenderUtils.hpp"
+#include "UIState.hpp"
+#include "../GameDatabase.hpp"
+#include "../Item.hpp"
+#include "../Player.hpp"
+#include "../palette.hpp"
+#include <optional>
+#include <algorithm>
+#include <string>
+#include <vector>
+
+
+struct MarketArrowHit {
+    ItemType type;
+    int delta;
+};
+
+inline int resolveMarketQuantity(
+    const Player& player,
+    MarketTab tab,
+    ItemType type,
+    MarketAmountOption option
+) {
+    switch (option) {
+        case MarketAmountOption::X1:   return 1;
+        case MarketAmountOption::X10:  return 10;
+        case MarketAmountOption::X100: return 100;
+        case MarketAmountOption::MAX: {
+            if (tab == MarketTab::BUY) {
+                int price = GameDatabase::getBuyPrice(type);
+                return (price > 0) ? (player.getCoins() / price) : 0;
+            }
+            return player.getInventory().countItem(type);
+        }
+    }
+    return 1;
+}
+
+
+
+class MarketRenderer {
+private:
+    int screenWidth;
+    int screenHeight;
+    
+
+    struct RowEntry {
+        ItemType type;
+        std::string subtitle;
+        std::string amountLabel;
+        const char* buttonText;
+        bool canExecute;
+    };
+
+
+    Rectangle getPanelRect() const;
+    Rectangle getRowRect(int rowIdx) const;
+    Rectangle getCloseButtonRect() const;
+    Rectangle getTabRect(MarketTab tab) const;
+    Rectangle getActionButtonRect(int rowIdx) const;
+    Rectangle getUpArrowRect(int rowIdx) const;
+    Rectangle getAmountTextRect(int rowIdx) const;
+    Rectangle getDownArrowRect(int rowIdx) const;
+
+    std::vector<RowEntry> buildRows(const Player& player, const MarketScreen& market) const;
+
+public:
+    MarketRenderer(int screenWidth, int screenHeight);
+
+    bool isAtCloseButton(Vector2 mousePos) const;
+    bool isInsidePanel(Vector2 mousePos) const;
+    std::optional<MarketTab> getTabAt(Vector2 mousePos) const;
+    std::optional<MarketArrowHit> getAmountArrowAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    std::optional<ItemType> getActionItemAt(Vector2 mousePos, const Player& player, const MarketScreen& market) const;
+    
+    void draw(const Player& player, const AssetManager& assets, const MarketScreen& market) const;
+};
+
+=== Render/RenderUtils.hpp ===
+#pragma once
+
+#include "raylib.h"
+
+namespace RenderUtils {
+    inline void drawTextureInRect(Texture2D texture, Rectangle dest){
+        if(texture.id == 0) return;
+
+        Rectangle src{
+            0.0f, 0.0f,
+            static_cast<float>(texture.width),
+            static_cast<float>(texture.height)
+        };
+        
+        DrawTexturePro(texture, src, dest, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+    }
+}
+=== Render/UIState.hpp ===
+#pragma once
+
+#include <variant>
+#include <optional>
+#include <unordered_map>
+#include "../Item.hpp"
+
+
+template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+template<class... Ts> overloaded(Ts...) -> overloaded<Ts...>;
+
+
+enum class MarketTab {
+    BUY,
+    SELL
+};
+
+enum class MarketAmountOption {
+    X1   = 0,
+    X10  = 1,
+    X100 = 2,
+    MAX  = 3
+};
+
+inline MarketAmountOption stepMarketAmount(MarketAmountOption current, int delta){
+    constexpr int count = 4;
+    int next = (static_cast<int>(current) + delta + count) % count;
+    return static_cast<MarketAmountOption>(next);
+}
+
+inline const char* marketAmountLabel(MarketAmountOption current){
+    switch(current){
+        case MarketAmountOption::X1:   return "x1";
+        case MarketAmountOption::X10:  return "x10";
+        case MarketAmountOption::X100: return "x100";
+        case MarketAmountOption::MAX:  return "max.";
+    }
+
+    return "x1";
+}
+
+
+struct NoScreen {};
+struct MarketScreen {
+    MarketTab tab = MarketTab::BUY;
+    std::unordered_map<ItemType, MarketAmountOption> itemAmounts;
+
+    MarketAmountOption getAmountOption(ItemType type) const {
+        auto it = itemAmounts.find(type);
+        return (it != itemAmounts.end()) ? it->second : MarketAmountOption::X1;
+    }
+
+    void cycleAmount(ItemType type, int delta){
+        itemAmounts[type] = stepMarketAmount(getAmountOption(type), delta);
+    }
+};
+// sem utilidade no momento
+struct MillScreen { int plotIdx; };
+
+
+using UIState = std::variant<NoScreen, MarketScreen, MillScreen>;
+
+
+=== SaveManager.cpp ===
+#include "SaveManager.hpp"
+#include <fstream>
+#include <filesystem>
+
+
+namespace SaveManager {
+        bool save(const SaveData& data, const std::string& filepath){
+            std::string tempPath = filepath + ".tmp";
+            std::ofstream file(tempPath);
+            if(!file.is_open()) return false;
+
+            file << "VERSION 1" << "\n";
+            file << "COINS " << data.coins << "\n";
+            file << "INVENTORY_SIZE " << data.inventorySize << "\n";
+
+            for(const auto& slot : data.slots){
+                file << "SLOT " << slot.idx << " "
+                     << static_cast<int>(slot.type) << " "
+                     << slot.quantity << "\n";
+            }
+
+            file << "FARM " << data.rows << " " << data.cols << "\n";
+            for(const auto& plot : data.plots){
+                file << "PLOT " << plot.idx << " "
+                     << static_cast<int>(plot.type) << " "
+                     << static_cast<int>(plot.stage) << " "
+                     << plot.elapsedTime << "\n";
+            }
+
+            for(const auto& idx : data.unlockedPlots){
+                file << "UNLOCKED_PLOT " << idx << "\n";
+            }
+
+            file << "SAVE_TIMESTAMP " << getCurrentUnixTimestamp() << "\n";
+
+            file.close();
+            if(!file) return false;
+
+            std::error_code ec;
+            std::filesystem::rename(tempPath, filepath, ec);
+            return !ec;
+        }
+
+
+        std::optional<SaveData> load(const std::string& filepath){
+            std::ifstream file(filepath);
+            if(!file.is_open()) return std::nullopt;
+
+            SaveData data;
+            std::string tag;
+
+            while(file >> tag){
+                if(tag == "VERSION"){
+                    int version = 0;
+                    file >> version;
+                    if(version != 1) return std::nullopt;
+                }
+                else if(tag == "COINS"){
+                    file >> data.coins;
+                }
+                else if (tag == "INVENTORY_SIZE") {
+                    file >> data.inventorySize;
+                } else if(tag == "SLOT"){
+                    int idx, typeInt, qty;
+                    if(file >> idx >> typeInt >> qty){
+                        data.slots.push_back({idx, static_cast<ItemType>(typeInt), qty});
+                    }
+                }
+                else if(tag == "FARM"){
+                    file >> data.rows >> data.cols;
+                }
+                else if(tag == "PLOT"){
+                    int idx, typeInt, stageInt;
+                    float elapsed;
+
+                    if(file >> idx >> typeInt >> stageInt >> elapsed){
+                        data.plots.push_back({
+                            idx,
+                            static_cast<PlantType>(typeInt),
+                            static_cast<GrowthStage>(stageInt),
+                            elapsed
+                        });
+                    }
+                }
+                else if(tag == "UNLOCKED_PLOT"){
+                    int idx;
+                    if(file >> idx){
+                        data.unlockedPlots.push_back(idx);
+                    }
+                }
+                else if(tag == "SAVE_TIMESTAMP"){
+                    std::int64_t savedAt;
+                    file >> savedAt;
+                    data.savedAt = savedAt;
+                }
+            }
+
+            return data;
+        }
+
+}
+
+
+=== SaveManager.hpp ===
+#pragma once
+
+#include <string>
+#include <vector>
+#include <optional>
+#include <chrono>
+#include <cstdint>
+#include "Plant.hpp"
+#include "Item.hpp"
+
+struct SavedSlot {
+    int idx;
+    ItemType type;
+    int quantity;
+};
+
+struct SavedPlot {
+    int idx;
+    PlantType type;
+    GrowthStage stage;
+    float elapsedTime;
+};
+
+struct SaveData {
+    int coins = 0;
+    int inventorySize = 10;
+    std::vector<SavedSlot> slots;
+
+    int rows = 4; int cols = 4;
+    std::vector<SavedPlot> plots;
+    std::vector<int> unlockedPlots;
+
+    std::int64_t savedAt;
+};
+
+
+inline std::int64_t getCurrentUnixTimestamp() {
+    using namespace std::chrono;
+    return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
+}
+
+
+namespace SaveManager {
+    bool save(const SaveData& data, const std::string& filepath);
+    std::optional<SaveData> load(const std::string& filepath);
+}
+
